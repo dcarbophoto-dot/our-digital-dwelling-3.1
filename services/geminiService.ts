@@ -1,7 +1,7 @@
 
 // Removed GoogleGenAI client-side import
 import { ALL_STYLES, ROOM_TYPES } from "../constants";
-import { StagingStyle, RoomType } from "../types";
+import { StagingStyle, RoomType, StyleCategory } from "../types";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "./firebase";
 
@@ -188,6 +188,8 @@ const getClosestSupportedAspectRatio = (width: number, height: number): string =
   return closest.str;
 };
 
+const OUTDOOR_ROOM_TYPES = new Set<RoomType>(['exterior', 'backyard', 'patio']);
+
 export const stageRoom = async (
   base64Image: string, 
   styleId: StagingStyle, 
@@ -195,12 +197,30 @@ export const stageRoom = async (
   refinementPrompt?: string,
   isRefinement: boolean = false,
   imageSize: "1K" | "2K" | "4K" = "2K",
-  originalImage?: string
+  originalImage?: string,
+  styleCategory?: StyleCategory
 ): Promise<string> => {
-  const style = ALL_STYLES.find(s => s.id === styleId);
-  const roomLabel = ROOM_TYPES.find(r => r.id === roomType)?.label || 'Room';
-  
+  const inferredCategory: StyleCategory | undefined =
+    styleCategory || (roomType && OUTDOOR_ROOM_TYPES.has(roomType) ? 'outdoor' : undefined);
+  const style =
+    (inferredCategory
+      ? ALL_STYLES.find(s => s.id === styleId && s.category === inferredCategory)
+      : undefined) || ALL_STYLES.find(s => s.id === styleId);
+
   if (!style) throw new Error("Invalid style selected");
+
+  const isOutdoor = (styleCategory || style.category) === 'outdoor';
+  const explicitRoomLabel = roomType && roomType !== 'generic'
+    ? ROOM_TYPES.find(r => r.id === roomType)?.label
+    : undefined;
+
+  const roomContextLine = explicitRoomLabel
+    ? isOutdoor
+      ? `Scene type: ${explicitRoomLabel}.`
+      : `Room type: ${explicitRoomLabel}. Scale and arrange furniture proportionally to the true physical dimensions of this ${explicitRoomLabel}, maintaining comfortable walkways and clear access to doors and windows.`
+    : isOutdoor
+      ? `Scene type: Identify the outdoor setting from visual cues in the photo (front facade, backyard, patio, or deck) and tailor enhancements naturally to that setting.`
+      : `Room type: First identify the room's architectural purpose from visual cues (windows, doorways, flooring, fireplace, cabinetry, closets, ceiling height) and stage with furniture scaled realistically for that specific room type and its true physical dimensions, preserving clear walkways and unobstructed doors and windows.`;
 
   // Resize image based on requested output size to prevent "Unable to process input image" errors
   let maxDim = 1024;
@@ -218,129 +238,77 @@ export const stageRoom = async (
     : undefined;
   const closestAspectRatio = getClosestSupportedAspectRatio(width, height);
 
-  const anchoredRefinementInstruction = useOriginalAnchor
+  const anchoredRefinementBlock = useOriginalAnchor
     ? `
-    DUAL-IMAGE ANCHORING (ANTI-DEGRADATION):
-    - You are provided TWO images:
-      1. IMAGE 1 is the ORIGINAL UNTOUCHED camera photo — the exact ground truth for architecture, perspective, lighting, and natural surface sharpness.
-      2. IMAGE 2 is the CURRENT STAGED image you are refining.
-    - Keep all existing staged additions, removals, and edits from IMAGE 2 EXCEPT what the user's instruction specifically asks to change.
-    - Restore and preserve crisp, original architectural textures (walls, ceilings, floors, windows, trim, brick, siding, cabinetry, permanent fixtures) directly from IMAGE 1 so repeated refinements never accumulate blur, compression artifacts, or drift.
-  `
+Reference anchoring:
+- Image 1 is the untouched original camera photo (ground truth for architecture, lens geometry, lighting, and natural surface sharpness).
+- Image 2 is the current staged photo to refine.
+- Keep all existing staged additions, removals, and edits from Image 2 except what the instruction specifically changes, while preserving crisp original architectural surfaces directly from Image 1.`
     : '';
 
-  const architecturalPreservationInstruction = `
-    CRITICAL ARCHITECTURAL PRESERVATION:
-    - You MUST maintain absolute architectural fidelity. 
-    - DO NOT change, warp, or distort the perspective of the room.
-    - DO NOT crop or change the boundaries of the image.
-    - DO NOT modify walls, floors, ceilings, windows, window frames, doors, baseboards, or crown molding.
-    - All vertical lines in the architecture must remain perfectly vertical.
-    - All built-in features like kitchen cabinetry, islands, and fireplaces must remain exactly as they appear in the original.
-  `;
+  const interiorFidelityBlock = `
+Architectural fidelity:
+- Keep the exact camera angle, wide-angle lens perspective, framing, image boundaries, and vertical architectural lines.
+- Keep every permanent structural feature unchanged: walls, paint, ceilings, flooring, windows, window frames, exterior window views, doors, baseboards, crown molding, lighting fixtures, fireplaces, built-in cabinetry, islands, and appliances.
 
-  const qualityInstruction = `
-    QUALITY AND PHOTOREALISM TARGETS:
-    - ALL generated content MUST be hyper-realistic and completely indistinguishable from real life.
-    - Generate ultra-high resolution, razor-sharp textures for all added furniture, fabric, plants, and decor.
-    - CRITICAL MATERIAL DETAIL: Absolutely DO NOT smudge, warp, or paint over external brickwork, masonry, stone facades, or siding. These must be perfectly physically preserved.
-    - CRITICAL: Aggressively PREVENT any 'AI-smoothed', blurry, plastic, painted, or pixelated artifacts on new objects and environment.
-    - CRITICAL EXTERIOR DETAIL: Foliage, grass blades, trees, and landscaping MUST be rendered with explicit micro-contrast, showing individual leaves and photographic crispness. Do NOT generate smeared or blobby green masses.
-    - Match professional 8k real-estate photography standards with perfect focal sharpness, heavy realism, clean noise-free digital sensor output, and cinematic lighting.
-  `;
+Photographic and optical integration:
+- Match the original photo's exact white balance, color temperature, ambient and directional window light, exposure, and contrast.
+- Ground every added item with realistic contact shadows (soft ambient occlusion directly beneath sofa legs, chair bases, rug edges, and table feet) plus directional shadows matching the room's light sources.
+- Include subtle, physically accurate reflections on hardwood floors, tile, glass, and polished countertops.
+- Match the original camera's lens characteristics, natural depth of field, slight real-world edge softness, and native ISO sensor grain so new elements blend seamlessly as part of the real photograph.
+- Render tactile, lifelike materials—woven upholstery, natural wood grain, brushed metal, crisp linen, and live botanical leaves.`;
+
+  const exteriorFidelityBlock = `
+Architectural and site fidelity:
+- Keep the exact camera angle, lens perspective, framing, and proportions of the house and lot.
+- Preserve the house structure, rooflines, brick, masonry, stone, siding materials and colors, windows, doors, trim, driveway, walkways, hardscaping, and landscaping bed boundaries exactly as photographed.
+
+Photographic and optical integration:
+- Match the original photo's lens geometry, focal sharpness, natural exposure, atmospheric depth, and native camera ISO grain.
+- Keep shadows consistent in direction and softness across lawns, driveways, siding, and trees, with natural sky light wrap and realistic window reflections.
+- Render authentic natural micro-detail: individual grass blades with organic tonal variation, distinct botanical tree leaves and branches, crisp masonry mortar, wood grain, and real outdoor textures.`;
+
+  const fidelityBlock = isOutdoor ? exteriorFidelityBlock : interiorFidelityBlock;
 
   let prompt = '';
 
   // Special handling for Add/Remove Objects style
   if (styleId === 'add-remove') {
-      if (!refinementPrompt || refinementPrompt.trim().length === 0) {
-          throw new Error("You must enter a description in the Custom Refinement box for the 'Add/Remove Objects' style.");
-      }
+    if (!refinementPrompt || refinementPrompt.trim().length === 0) {
+      throw new Error("You must enter a description in the Custom Refinement box for the 'Add/Remove Objects' style.");
+    }
 
-      prompt = `
-        TASK: Precise Image Editing and Object Manipulation.
-        CONTEXT: You are editing a photo of a ${roomLabel}.
-        INSTRUCTION: "${refinementPrompt}"
-        ${anchoredRefinementInstruction}
-        ${architecturalPreservationInstruction}
-        ${qualityInstruction}
-        STRICT RULES:
-        1. EXECUTE the instruction precisely (add, remove, or change specific items).
-        2. FREEZE all other parts of the image.
-        3. Ensure new objects fit the exact perspective and lighting of the scene.
-        4. PRESERVE the exact dimensions and aspect ratio of the source.
-      `;
-  } 
-  else if (styleId === 'empty') {
-      prompt = `
-        TASK: Professional Architectural Room Emptying.
-        OBJECTIVE: ${style.prompt}
-        ${refinementPrompt ? `USER REFINEMENT INSTRUCTIONS: ${refinementPrompt}` : ''}
-        ${anchoredRefinementInstruction}
-        ${architecturalPreservationInstruction}
-        ${qualityInstruction}
-        STRICT RULES:
-        1. DELETE all loose furniture and clutter.
-        2. MAINTAIN all architectural details with 100% fidelity.
-        3. PRESERVE built-in features (cabinets, appliances, etc.).
-        4. PRESERVE the exact dimensions and aspect ratio.
-      `;
-  }
-  else if (isRefinement && refinementPrompt) {
-      prompt = `
-        TASK: Precise Image Editing for Real Estate.
-        CONTEXT: You are editing a photo of a ${roomLabel}.
-        INSTRUCTION: "${refinementPrompt}"
-        ${anchoredRefinementInstruction}
-        ${architecturalPreservationInstruction}
-        ${qualityInstruction}
-        STRICT RULES:
-        1. EXECUTE the instruction precisely.
-        2. FREEZE all other parts of the image.
-        3. Maintain photorealism.
-        4. PRESERVE the exact dimensions and aspect ratio.
-      `;
+    prompt = `Task: Targeted real estate photo editing.
+${roomContextLine}
+Edit instruction: "${refinementPrompt.trim()}"
+Apply only the requested addition, removal, or adjustment and keep every other part of the photograph identical.${anchoredRefinementBlock}
+${fidelityBlock}`;
+  } else if (styleId === 'empty') {
+    prompt = `Task: Real estate room emptying.
+${roomContextLine}
+Objective: ${style.prompt}
+${refinementPrompt ? `Additional refinement: ${refinementPrompt.trim()}` : ''}${anchoredRefinementBlock}
+${fidelityBlock}`;
+  } else if (isRefinement && refinementPrompt) {
+    prompt = `Task: Targeted real estate photo refinement.
+${roomContextLine}
+Refinement instruction: "${refinementPrompt.trim()}"
+Apply only the requested adjustment while preserving all other staged elements and untouched areas.${anchoredRefinementBlock}
+${fidelityBlock}`;
+  } else if (!isOutdoor) {
+    prompt = `Task: Professional virtual real estate interior staging.
+${roomContextLine}
+Design style (${style.label}): ${style.prompt}
+Only add or replace loose furniture and decor; keep all built-in architecture untouched.
+${refinementPrompt ? `Additional user instructions: ${refinementPrompt.trim()}` : ''}
+${interiorFidelityBlock}`;
   } else {
-      // Standard Staging
-      if (style.category === 'interior') {
-        prompt = `
-          TASK: Professional Virtual Real Estate Staging for a ${roomLabel}.
-          STYLE TO APPLY: ${style.label} - ${style.prompt}
-          ${refinementPrompt ? `USER REFINEMENT INSTRUCTIONS: ${refinementPrompt}` : ''}
-          ${architecturalPreservationInstruction}
-          ${qualityInstruction}
-          STRICT RULES:
-          1. Add high-end, realistic furniture appropriate for a ${roomLabel}.
-          2. Only add or replace "loose" items.
-          3. Perfect integration of lighting and shadows.
-          4. PRESERVE the exact dimensions and aspect ratio.
-        `;
-      } else {
-        prompt = `
-          TASK: Professional Real Estate Photo Editing - Outdoor/Exterior Enhancement.
-          STYLE TO APPLY: ${style.label} - ${style.prompt}
-          ${refinementPrompt ? `USER REFINEMENT INSTRUCTIONS: ${refinementPrompt}` : ''}
-          
-          STRICT PRESERVATION RULES (DO NOT ALTER):
-          - Do not modify the structure, proportions, materials, or colors of the house.
-          - Do not alter rooflines, windows, doors, trim, driveway, walkways, or stonework.
-          - Do not change camera angle, perspective, composition, or lens characteristics.
-          - Do not introduce or remove objects (no furniture, cars, decor, or landscape redesign).
-          - Maintain original shadows, lighting direction, and realism.
-
-          OUTPUT REQUIREMENTS & REALISM:
-          - Ultra-clean detail with no artifacts, halos, or texture smearing.
-          - Professional real estate photography finish—crisp, natural, and believable.
-          - No painterly effects, no stylization, no AI artifacts.
-          - Ensure botanical realism (no generic or plastic-looking foliage).
-
-          FAIL CONDITIONS (ABSOLUTELY DO NOT DO):
-          - Do not alter driveway tone or texture.
-          - Do not change brick color or siding.
-          - Do not reshape landscaping beds.
-          - Do not blur or simplify fine details.
-        `;
-      }
+    prompt = `Task: Professional real estate exterior enhancement.
+${roomContextLine}
+Enhancement (${style.label}): ${style.prompt}
+Keep existing cars, structures, hardscaping, and landscape bed geometry intact unless specifically asked to remove loose clutter.
+${refinementPrompt ? `Additional user instructions: ${refinementPrompt.trim()}` : ''}
+${exteriorFidelityBlock}`;
   }
 
   return callGenerateImageFunction({
@@ -441,26 +409,20 @@ export const upscaleExteriorNative4K = async (
 
   const anchorBlock = useOriginalAnchor
     ? `
-    DUAL-IMAGE ARCHITECTURAL ANCHORING:
-    - IMAGE 1 is the ORIGINAL UNTOUCHED camera photo (structural & texture ground truth).
-    - IMAGE 2 is the APPROVED STAGED EXTERIOR image to master at native 4K.
-    - Keep 100% of the approved exterior staging, sky, season, lighting, twilight glow, lawn, and edits from IMAGE 2.
-    - Cross-reference IMAGE 1 to restore razor-sharp authentic brickwork, mortar lines, siding, roof shingles, window mullions, trim, stonework, and driveway texture on unmodified structural areas.
-    `
+Reference anchoring:
+- Image 1 is the untouched original camera photo (ground truth for architecture and structural surface sharpness).
+- Image 2 is the approved staged exterior photo to master at native 4K.
+- Keep 100% of the approved sky, season, lighting, twilight glow, lawn, and edits from Image 2 while restoring crisp original brickwork, mortar lines, siding, roof shingles, window mullions, trim, stonework, and driveway texture directly from Image 1.`
     : `
-    SINGLE-IMAGE 4K MASTERING:
-    - Faithfully reproduce the exact composition, lighting, sky, foliage, and structure of the input photo at native 4K resolution.
-    `;
+Reference:
+- Faithfully reproduce the exact composition, lighting, sky, foliage, and structure of the input photo at native 4K resolution.`;
 
-  const prompt = `
-    TASK: Native 4K Photographic Mastering for Real Estate Exterior Photography.
-    ${anchorBlock}
-    STRICT FIDELITY RULES:
-    - Reproduce the exact framing, perspective, vertical architectural lines, colors, and lighting with ZERO creative changes, additions, or removals.
-    - Render crisp, photographic 4K micro-detail: individual grass blades, distinct tree leaves and foliage, realistic bark, authentic brick/stone/siding textures, sharp roof shingles, natural wood grain, and outdoor fabric weave.
-    - Maintain natural real-estate camera optics, realistic depth of field, accurate contact shadows, and subtle photographic texture — never waxy, oil-painted, or plastic smoothing.
-    - Preserve exact aspect ratio and image boundaries without cropping or warping.
-  `;
+  const prompt = `Task: Native 4K photographic mastering for real estate exterior photography.
+${anchorBlock}
+Photographic fidelity:
+- Preserve exact framing, lens perspective, vertical architectural lines, colors, and lighting with faithful visual continuity.
+- Render crisp, lifelike 4K micro-detail: individual grass blades, distinct botanical tree leaves and bark, authentic brick and masonry mortar, crisp roof shingles, natural wood grain, and woven outdoor textiles.
+- Match the original camera's optics, natural depth of field, accurate contact shadows, subtle glass reflections, and authentic photographic ISO grain.`;
 
   return callGenerateImageFunction({
     imageBase64: processedStaged,
