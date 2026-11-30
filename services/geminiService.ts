@@ -343,37 +343,45 @@ export const stageRoom = async (
       }
   }
 
+  return callGenerateImageFunction({
+    imageBase64: processedBase64,
+    originalImageBase64: processedOriginalBase64,
+    prompt,
+    aspectRatio: closestAspectRatio,
+    imageSize,
+  });
+};
+
+interface GenerateImagePayload {
+  imageBase64: string;
+  originalImageBase64?: string;
+  prompt: string;
+  aspectRatio: string;
+  imageSize: "1K" | "2K" | "4K";
+}
+
+const callGenerateImageFunction = async (payload: GenerateImagePayload): Promise<string> => {
   let lastError: Error | unknown;
+  const timeout = payload.imageSize === "4K" ? 180000 : 120000;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      // Call the standard secure Firebase Gemini function for both Interior and Exterior scenes
       const generateImage = httpsCallable<
-        {
-          imageBase64: string;
-          originalImageBase64?: string;
-          prompt: string;
-          aspectRatio: string;
-          imageSize: "1K" | "2K" | "4K";
-        },
+        GenerateImagePayload,
         { base64: string; mimeType?: string }
-      >(functions, 'generateImage', { timeout: 120000 });
-      const payload: {
-        imageBase64: string;
-        originalImageBase64?: string;
-        prompt: string;
-        aspectRatio: string;
-        imageSize: "1K" | "2K" | "4K";
-      } = {
-        imageBase64: processedBase64,
-        prompt: prompt,
-        aspectRatio: closestAspectRatio,
-        imageSize: imageSize
+      >(functions, 'generateImage', { timeout });
+
+      const cleanPayload: GenerateImagePayload = {
+        imageBase64: payload.imageBase64,
+        prompt: payload.prompt,
+        aspectRatio: payload.aspectRatio,
+        imageSize: payload.imageSize,
       };
-      if (processedOriginalBase64) {
-        payload.originalImageBase64 = processedOriginalBase64;
+      if (payload.originalImageBase64) {
+        cleanPayload.originalImageBase64 = payload.originalImageBase64;
       }
-      const result = await generateImage(payload);
+
+      const result = await generateImage(cleanPayload);
       const data = result.data;
 
       if (!data.base64) {
@@ -381,14 +389,12 @@ export const stageRoom = async (
       }
 
       const outputMimeType = data.mimeType || 'image/jpeg';
-      const outputData = `data:${outputMimeType};base64,${data.base64}`;
-      return outputData;
-
+      return `data:${outputMimeType};base64,${data.base64}`;
     } catch (error: any) {
       // Prevent circular reference errors by creating a clean error object with only primitive properties
       const errorMsg = String(error?.message || "Unknown error occurred during generation");
       const safeError = new Error(errorMsg);
-      
+
       // Safely copy code/status if they exist and are primitives
       if (error?.code && (typeof error.code === 'string' || typeof error.code === 'number')) {
         (safeError as any).code = error.code;
@@ -396,12 +402,12 @@ export const stageRoom = async (
       if (error?.status && (typeof error.status === 'string' || typeof error.status === 'number')) {
         (safeError as any).status = error.status;
       }
-      
+
       lastError = safeError;
 
       const status = (safeError as any).status || (safeError as any).code;
       const isRetryable = status === 503 || status === 429;
-      
+
       if (isRetryable && attempt < MAX_RETRIES) {
         const delay = BASE_DELAY * Math.pow(2, attempt);
         await sleep(delay);
@@ -412,4 +418,55 @@ export const stageRoom = async (
   }
 
   throw lastError;
+};
+
+/**
+ * Re-renders an exterior staged photo at Native Gemini 4K (imageSize: "4K")
+ * to preserve photographic micro-detail in foliage, grass, brickwork, siding,
+ * wood grain, and fabric weave without GAN smoothing artifacts.
+ */
+export const upscaleExteriorNative4K = async (
+  stagedImage: string,
+  originalImage?: string
+): Promise<string> => {
+  const useOriginalAnchor = Boolean(originalImage) && originalImage !== stagedImage;
+  const perImageBudget = useOriginalAnchor ? 4_000_000 : 7_500_000;
+  const maxInputDim = 2560;
+
+  const { base64: processedStaged, width, height } = await resizeImage(stagedImage, maxInputDim, perImageBudget);
+  const processedOriginal = useOriginalAnchor && originalImage
+    ? (await resizeImage(originalImage, maxInputDim, perImageBudget)).base64
+    : undefined;
+  const closestAspectRatio = getClosestSupportedAspectRatio(width, height);
+
+  const anchorBlock = useOriginalAnchor
+    ? `
+    DUAL-IMAGE ARCHITECTURAL ANCHORING:
+    - IMAGE 1 is the ORIGINAL UNTOUCHED camera photo (structural & texture ground truth).
+    - IMAGE 2 is the APPROVED STAGED EXTERIOR image to master at native 4K.
+    - Keep 100% of the approved exterior staging, sky, season, lighting, twilight glow, lawn, and edits from IMAGE 2.
+    - Cross-reference IMAGE 1 to restore razor-sharp authentic brickwork, mortar lines, siding, roof shingles, window mullions, trim, stonework, and driveway texture on unmodified structural areas.
+    `
+    : `
+    SINGLE-IMAGE 4K MASTERING:
+    - Faithfully reproduce the exact composition, lighting, sky, foliage, and structure of the input photo at native 4K resolution.
+    `;
+
+  const prompt = `
+    TASK: Native 4K Photographic Mastering for Real Estate Exterior Photography.
+    ${anchorBlock}
+    STRICT FIDELITY RULES:
+    - Reproduce the exact framing, perspective, vertical architectural lines, colors, and lighting with ZERO creative changes, additions, or removals.
+    - Render crisp, photographic 4K micro-detail: individual grass blades, distinct tree leaves and foliage, realistic bark, authentic brick/stone/siding textures, sharp roof shingles, natural wood grain, and outdoor fabric weave.
+    - Maintain natural real-estate camera optics, realistic depth of field, accurate contact shadows, and subtle photographic texture — never waxy, oil-painted, or plastic smoothing.
+    - Preserve exact aspect ratio and image boundaries without cropping or warping.
+  `;
+
+  return callGenerateImageFunction({
+    imageBase64: processedStaged,
+    originalImageBase64: processedOriginal,
+    prompt,
+    aspectRatio: closestAspectRatio,
+    imageSize: "4K",
+  });
 };

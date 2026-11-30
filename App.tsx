@@ -2,7 +2,7 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { INTERIOR_STYLES, OUTDOOR_STYLES, ROOM_TYPES, ALL_STYLES, INTERIOR_ROOM_TYPES, EXTERIOR_SCENE_TYPES } from './constants';
 import { StagingStyle, StagedItem, RoomType, HistoryItem, StyleCategory } from './types';
-import { stageRoom } from './services/geminiService';
+import { stageRoom, upscaleExteriorNative4K } from './services/geminiService';
 import { subscribeToAuth, login, register, logout, resetPassword, loginWithGoogle, deleteUserAccount, resendVerificationEmail } from './services/authService';
 import { getUserProfile, updateUserProfile, deleteUserProfile, UserProfile, saveFileRecord, getUserFiles, FileRecord, deductCredit, createStripeCheckout, createProject, getUserProjects, ProjectRecord, setupStripeSync, createPortalLink, deleteProject, updateLastLogin } from './services/dbService';
 import { resizeAndFormatImage } from './src/utils/imageExportUtils';
@@ -1124,12 +1124,20 @@ const App: React.FC = () => {
         }
         
         let preProcessedUrl = url;
-        const styleDef = ALL_STYLES.find(s => s.id === item.currentStyle);
+        const styleDef = ALL_STYLES.find(s => s.id === item.currentStyle && s.category === item.styleCategory)
+          || ALL_STYLES.find(s => s.id === item.currentStyle);
         
         if (downloadResolution === '4K') {
-           const isExterior = styleDef?.category === 'outdoor';
-           const upscalePrompt = item.prompt || "highly detailed, 8k resolution, photorealistic architectural real estate photography, crisp textures, perfect staging";
-           preProcessedUrl = await upscaleImage(url, upscalePrompt, isExterior ? 'exterior' : 'interior');
+           const isExterior = item.styleCategory === 'outdoor' || styleDef?.category === 'outdoor';
+           if (isExterior) {
+             preProcessedUrl = await upscaleExteriorNative4K(
+               url,
+               url !== item.original ? item.original : undefined
+             );
+           } else {
+             const upscalePrompt = item.prompt || "highly detailed, 8k resolution, photorealistic architectural real estate photography, crisp textures, perfect staging";
+             preProcessedUrl = await upscaleImage(url, upscalePrompt, 'interior');
+           }
         }
         const maxDim = downloadResolution === '4K' ? 4096 : 2560;
         const processedDataUrl = await resizeAndFormatImage(
@@ -1179,7 +1187,16 @@ const App: React.FC = () => {
            alert("No original images found."); setIsDownloading(false); return;
         }
       } else {
-        const exportQueue: { name: string, url: string, watermarkText?: string, is4kAI: boolean, prompt?: string, styleId?: string }[] = [];
+        const exportQueue: {
+          name: string;
+          url: string;
+          originalUrl?: string;
+          styleCategory: StyleCategory;
+          watermarkText?: string;
+          is4kAI: boolean;
+          prompt?: string;
+          styleId?: string;
+        }[] = [];
         
         for (const item of items) {
             const originalBaseName = item.name.substring(0, item.name.lastIndexOf('.')) || item.name;
@@ -1190,6 +1207,8 @@ const App: React.FC = () => {
                 exportQueue.push({
                    name: `${originalBaseName}_${suffix}.jpg`,
                    url: url,
+                   originalUrl: item.original,
+                   styleCategory: item.styleCategory,
                    watermarkText: watermarkText,
                    is4kAI: is4kAI,
                    prompt: item.prompt,
@@ -1215,12 +1234,20 @@ const App: React.FC = () => {
         for (const queued of exportQueue) {
             try {
                 let preProcessedUrl = queued.url;
-                const styleDef = ALL_STYLES.find(s => s.id === queued.styleId);
+                const styleDef = ALL_STYLES.find(s => s.id === queued.styleId && s.category === queued.styleCategory)
+                  || ALL_STYLES.find(s => s.id === queued.styleId);
                 
                 if (downloadResolution === '4K' && queued.is4kAI) {
-                   const isExterior = styleDef?.category === 'outdoor';
-                   const upscalePrompt = queued.prompt || "highly detailed, 8k resolution, photorealistic architectural real estate photography, crisp textures, perfect staging";
-                   preProcessedUrl = await upscaleImage(queued.url, upscalePrompt, isExterior ? 'exterior' : 'interior');
+                   const isExterior = queued.styleCategory === 'outdoor' || styleDef?.category === 'outdoor';
+                   if (isExterior) {
+                     preProcessedUrl = await upscaleExteriorNative4K(
+                       queued.url,
+                       queued.originalUrl && queued.originalUrl !== queued.url ? queued.originalUrl : undefined
+                     );
+                   } else {
+                     const upscalePrompt = queued.prompt || "highly detailed, 8k resolution, photorealistic architectural real estate photography, crisp textures, perfect staging";
+                     preProcessedUrl = await upscaleImage(queued.url, upscalePrompt, 'interior');
+                   }
                 }
                 const maxDim = downloadResolution === '4K' ? 4096 : 2560;
                 const processedDataUrl = await resizeAndFormatImage(
@@ -1233,16 +1260,18 @@ const App: React.FC = () => {
                 if (base64Data) {
                   zip.file(queued.name, base64Data, { base64: true });
                 }
-            } catch (err) {}
+            } catch (err) {
+                console.error(`Failed to process export item ${queued.name}:`, err);
+            }
         }
         
         if (exportQueue.length === 0) {
            alert("No staged images found."); setIsDownloading(false); return;
         }
         
-        if (totalCost > 0 && userProfile) {
-            await deductCredit(userProfile.uid, totalCost);
-            setUserProfile(prev => prev ? { ...prev, credits: prev.credits - totalCost } : null);
+        if (totalCost > 0 && user) {
+            await deductCredit(user.uid, totalCost);
+            setUserProfile(prev => prev ? { ...prev, credits: Math.max(0, prev.credits - totalCost) } : null);
         }
       }
 

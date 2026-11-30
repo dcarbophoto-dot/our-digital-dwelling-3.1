@@ -53,7 +53,7 @@ const ALLOWED_ASPECT_RATIOS = new Set([
 ]);
 
 exports.generateImage = onCall(
-  { secrets: [geminiApiKey], memory: "1GiB", timeoutSeconds: 120 },
+  { secrets: [geminiApiKey], memory: "2GiB", timeoutSeconds: 180 },
   async (request) => {
     try {
       const { imageBase64, originalImageBase64, prompt, aspectRatio, imageSize } = request.data;
@@ -79,7 +79,7 @@ exports.generateImage = onCall(
                 mimeType: originalImage.mimeType,
               },
             },
-            { text: "IMAGE 2 (CURRENT STAGED IMAGE TO REFINE):" },
+            { text: "IMAGE 2 (CURRENT STAGED IMAGE):" },
             {
               inlineData: {
                 data: primaryImage.data,
