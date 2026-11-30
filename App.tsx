@@ -838,7 +838,15 @@ const App: React.FC = () => {
       });
 
       try {
-        const stagedUrl = await stageRoom(sourceImage, styleId, item.roomType, item.refinementPrompt, isRefinement);
+        const stagedUrl = await stageRoom(
+          sourceImage,
+          styleId,
+          item.roomType,
+          item.refinementPrompt,
+          isRefinement,
+          "2K",
+          isRefinement ? item.original : undefined
+        );
         
         if (user) {
           const newCreditBalance = await deductCredit(user.uid, creditCost);
@@ -853,7 +861,8 @@ const App: React.FC = () => {
           (async () => {
             try {
               const originalFileName = item.name;
-              const stagedFileName = `${item.name.substring(0, item.name.lastIndexOf('.')) || item.name}_staged.jpg`;
+              const stagedExt = stagedUrl.startsWith('data:image/png') ? 'png' : 'jpg';
+              const stagedFileName = `${item.name.substring(0, item.name.lastIndexOf('.')) || item.name}_staged.${stagedExt}`;
               const projectName = userProjects.find(p => p.id === item.projectId)?.name;
               
               let originalUrlStorage = item.originalUrlStorage;

@@ -37,44 +37,101 @@ const { GoogleGenAI } = require("@google/genai");
 
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 
+const extractInlineImage = (dataUrlOrBase64) => {
+  if (typeof dataUrlOrBase64 !== 'string') return null;
+  const match = dataUrlOrBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (match) {
+    return { mimeType: match[1], data: match[2] };
+  }
+  return { mimeType: 'image/jpeg', data: dataUrlOrBase64 };
+};
+
+const ALLOWED_IMAGE_SIZES = new Set(['1K', '2K', '4K']);
+const ALLOWED_ASPECT_RATIOS = new Set([
+  '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4',
+  '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1'
+]);
+
 exports.generateImage = onCall(
-  { secrets: [geminiApiKey], memory: "1GiB" },
+  { secrets: [geminiApiKey], memory: "1GiB", timeoutSeconds: 120 },
   async (request) => {
     try {
-      const { imageBase64, prompt } = request.data;
+      const { imageBase64, originalImageBase64, prompt, aspectRatio, imageSize } = request.data;
       
       if (!imageBase64 || !prompt) {
         throw new HttpsError('invalid-argument', 'Missing required fields');
       }
 
       const ai = new GoogleGenAI({ apiKey: geminiApiKey.value() });
-      const base64Data = imageBase64.includes(',') ? imageBase64.split(',')[1] : imageBase64;
+      const primaryImage = extractInlineImage(imageBase64);
+      const originalImage = originalImageBase64 ? extractInlineImage(originalImageBase64) : null;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-image-preview',
-        contents: {
-          parts: [
+      if (!primaryImage?.data) {
+        throw new HttpsError('invalid-argument', 'Invalid image payload');
+      }
+
+      const parts = originalImage?.data
+        ? [
+            { text: "IMAGE 1 (ORIGINAL UNTOUCHED PHOTO - ARCHITECTURAL & TEXTURE GROUND TRUTH):" },
             {
               inlineData: {
-                data: base64Data,
-                mimeType: 'image/jpeg',
+                data: originalImage.data,
+                mimeType: originalImage.mimeType,
+              },
+            },
+            { text: "IMAGE 2 (CURRENT STAGED IMAGE TO REFINE):" },
+            {
+              inlineData: {
+                data: primaryImage.data,
+                mimeType: primaryImage.mimeType,
               },
             },
             { text: prompt }
           ]
+        : [
+            {
+              inlineData: {
+                data: primaryImage.data,
+                mimeType: primaryImage.mimeType,
+              },
+            },
+            { text: prompt }
+          ];
+
+      const resolvedImageSize = ALLOWED_IMAGE_SIZES.has(imageSize) ? imageSize : '2K';
+      const imageConfig = {
+        imageSize: resolvedImageSize,
+      };
+      if (typeof aspectRatio === 'string' && ALLOWED_ASPECT_RATIOS.has(aspectRatio)) {
+        imageConfig.aspectRatio = aspectRatio;
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-image-preview',
+        contents: {
+          parts
         },
         config: {
+          responseModalities: ['IMAGE'],
+          imageConfig,
           systemInstruction: "You are a professional real estate photo editor and virtual stager.",
         }
       });
 
-      const outputBase64 = response?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      const responseParts = response?.candidates?.[0]?.content?.parts || [];
+      const finalImageParts = responseParts.filter((part) => part?.inlineData?.data && !part?.thought);
+      const allImageParts = finalImageParts.length > 0
+        ? finalImageParts
+        : responseParts.filter((part) => part?.inlineData?.data);
+      const imagePart = allImageParts[allImageParts.length - 1];
+      const outputBase64 = imagePart?.inlineData?.data;
+      const outputMimeType = imagePart?.inlineData?.mimeType || 'image/jpeg';
       
       if (!outputBase64) {
         throw new Error("No image data returned from Gemini API");
       }
       
-      return { base64: outputBase64 };
+      return { base64: outputBase64, mimeType: outputMimeType };
     } catch (error) {
       logger.error('Error generating image in cloud function:', error);
       throw new HttpsError('internal', error.message || 'Error generating image');

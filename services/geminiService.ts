@@ -10,43 +10,93 @@ const BASE_DELAY = 2000; // Start with 2 seconds
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-const resizeImage = async (base64Str: string, maxDimension: number): Promise<{base64: string, width: number, height: number}> => {
-  return new Promise(async (resolve, reject) => {
-    let src = base64Str;
-    let isHttp = base64Str.startsWith('http');
-    
-    if (isHttp) {
+const blobToDataUrl = (blob: Blob): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Failed to convert blob to data URL"));
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read image blob"));
+    reader.readAsDataURL(blob);
+  });
+};
+
+const getDataUrlMimeType = (dataUrl: string): string | null => {
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+  return match ? match[1].toLowerCase() : null;
+};
+
+const encodeCanvasWithBudget = (
+  canvas: HTMLCanvasElement,
+  preferredMime: string | null,
+  maxBase64Chars: number
+): string => {
+  if (preferredMime === 'image/png') {
+    const pngDataUrl = canvas.toDataURL('image/png');
+    if (pngDataUrl.length <= maxBase64Chars) {
+      return pngDataUrl;
+    }
+  }
+
+  for (const quality of [0.97, 0.94, 0.90]) {
+    const jpegDataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (jpegDataUrl.length <= maxBase64Chars) {
+      return jpegDataUrl;
+    }
+  }
+
+  return canvas.toDataURL('image/jpeg', 0.88);
+};
+
+const resizeImage = async (
+  base64Str: string,
+  maxDimension: number,
+  maxBase64Chars: number = 7_500_000
+): Promise<{base64: string, width: number, height: number}> => {
+  let src = base64Str;
+  let fetchedBlob: Blob | null = null;
+  const isHttp = base64Str.startsWith('http');
+
+  if (isHttp) {
+    try {
+      const response = await fetch(base64Str, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      fetchedBlob = await response.blob();
+      src = URL.createObjectURL(fetchedBlob);
+    } catch (err) {
+      // Fallback to proxy if direct fetch fails (CORS)
       try {
-        const response = await fetch(base64Str, { cache: 'no-cache' });
-        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        const blob = await response.blob();
-        src = URL.createObjectURL(blob);
-      } catch (err) {
-        // Fallback to proxy if direct fetch fails (CORS)
-        try {
-          const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(base64Str)}`;
-          const response = await fetch(proxyUrl);
-          const blob = await response.blob();
-          src = URL.createObjectURL(blob);
-        } catch (proxyErr) {
-          console.error("Failed to fetch image for resizing:", proxyErr);
-          return reject(new Error("Failed to load image for resizing"));
-        }
+        const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(base64Str)}`;
+        const response = await fetch(proxyUrl);
+        if (!response.ok) throw new Error(`Proxy HTTP error! status: ${response.status}`);
+        fetchedBlob = await response.blob();
+        src = URL.createObjectURL(fetchedBlob);
+      } catch (proxyErr) {
+        console.error("Failed to fetch image for resizing:", proxyErr);
+        throw new Error("Failed to load image for resizing");
       }
     }
+  }
 
+  return new Promise((resolve, reject) => {
     const img = new Image();
-    if (isHttp) {
+    if (isHttp && !fetchedBlob) {
       img.crossOrigin = "anonymous";
     }
     
-    img.onload = () => {
+    img.onload = async () => {
       if (isHttp && src.startsWith('blob:')) {
         URL.revokeObjectURL(src);
       }
       
       let { width, height } = img;
-      if (width > maxDimension || height > maxDimension) {
+      const needsDownscale = width > maxDimension || height > maxDimension;
+
+      if (needsDownscale) {
         if (width > height) {
           height = Math.round((height * maxDimension) / width);
           width = maxDimension;
@@ -55,21 +105,23 @@ const resizeImage = async (base64Str: string, maxDimension: number): Promise<{ba
           height = maxDimension;
         }
       } else {
-        // If image is already smaller, return original to avoid quality loss
-        // But if it's an HTTP URL, we must convert it to base64
-        if (isHttp) {
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            resolve({ base64: canvas.toDataURL('image/jpeg', 0.92), width, height });
-            return;
+        // Already within target dimensions: preserve original bytes without lossy canvas re-encoding
+        if (isHttp && fetchedBlob) {
+          try {
+            const rawDataUrl = await blobToDataUrl(fetchedBlob);
+            const blobMime = getDataUrlMimeType(rawDataUrl);
+            const isSupportedMime = blobMime === 'image/jpeg' || blobMime === 'image/png' || blobMime === 'image/webp';
+            if (isSupportedMime && rawDataUrl.length <= maxBase64Chars) {
+              resolve({ base64: rawDataUrl, width, height });
+              return;
+            }
+          } catch (err) {
+            console.warn("Falling back to canvas encoding for fetched image:", err);
           }
+        } else if (!isHttp && base64Str.length <= maxBase64Chars) {
+          resolve({ base64: base64Str, width, height });
+          return;
         }
-        resolve({ base64: base64Str, width, height });
-        return;
       }
       
       const canvas = document.createElement('canvas');
@@ -80,11 +132,19 @@ const resizeImage = async (base64Str: string, maxDimension: number): Promise<{ba
         resolve({ base64: base64Str, width, height });
         return;
       }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
-      resolve({ base64: canvas.toDataURL('image/jpeg', 0.92), width, height });
+
+      const sourceMime = fetchedBlob?.type?.toLowerCase() || getDataUrlMimeType(base64Str);
+      resolve({
+        base64: encodeCanvasWithBudget(canvas, sourceMime, maxBase64Chars),
+        width,
+        height
+      });
     };
     
-    img.onerror = (e) => {
+    img.onerror = () => {
       if (isHttp && src.startsWith('blob:')) {
         URL.revokeObjectURL(src);
       }
@@ -101,8 +161,11 @@ const getClosestSupportedAspectRatio = (width: number, height: number): string =
     { ratio: 1/1, str: "1:1" },
     { ratio: 3/4, str: "3:4" },
     { ratio: 4/3, str: "4:3" },
+    { ratio: 4/5, str: "4:5" },
+    { ratio: 5/4, str: "5:4" },
     { ratio: 9/16, str: "9:16" },
     { ratio: 16/9, str: "16:9" },
+    { ratio: 21/9, str: "21:9" },
     { ratio: 3/2, str: "3:2" },
     { ratio: 2/3, str: "2:3" },
     { ratio: 1/4, str: "1:4" },
@@ -131,7 +194,8 @@ export const stageRoom = async (
   roomType: RoomType,
   refinementPrompt?: string,
   isRefinement: boolean = false,
-  imageSize: "1K" | "2K" | "4K" = "2K"
+  imageSize: "1K" | "2K" | "4K" = "2K",
+  originalImage?: string
 ): Promise<string> => {
   const style = ALL_STYLES.find(s => s.id === styleId);
   const roomLabel = ROOM_TYPES.find(r => r.id === roomType)?.label || 'Room';
@@ -142,9 +206,28 @@ export const stageRoom = async (
   let maxDim = 1024;
   if (imageSize === "2K") maxDim = 2048;
   if (imageSize === "4K") maxDim = 4096;
-  
-  const { base64: processedBase64, width, height } = await resizeImage(base64Image, maxDim);
+
+  // Anchor refinements with both the untouched original photo (Image 1) and the current staged image (Image 2)
+  const useOriginalAnchor = isRefinement && Boolean(originalImage) && originalImage !== base64Image;
+  // Stay safely under Firebase callable's 10MB JSON payload limit when sending two images
+  const perImageBudget = useOriginalAnchor ? 4_000_000 : 7_500_000;
+
+  const { base64: processedBase64, width, height } = await resizeImage(base64Image, maxDim, perImageBudget);
+  const processedOriginalBase64 = useOriginalAnchor && originalImage
+    ? (await resizeImage(originalImage, maxDim, perImageBudget)).base64
+    : undefined;
   const closestAspectRatio = getClosestSupportedAspectRatio(width, height);
+
+  const anchoredRefinementInstruction = useOriginalAnchor
+    ? `
+    DUAL-IMAGE ANCHORING (ANTI-DEGRADATION):
+    - You are provided TWO images:
+      1. IMAGE 1 is the ORIGINAL UNTOUCHED camera photo — the exact ground truth for architecture, perspective, lighting, and natural surface sharpness.
+      2. IMAGE 2 is the CURRENT STAGED image you are refining.
+    - Keep all existing staged additions, removals, and edits from IMAGE 2 EXCEPT what the user's instruction specifically asks to change.
+    - Restore and preserve crisp, original architectural textures (walls, ceilings, floors, windows, trim, brick, siding, cabinetry, permanent fixtures) directly from IMAGE 1 so repeated refinements never accumulate blur, compression artifacts, or drift.
+  `
+    : '';
 
   const architecturalPreservationInstruction = `
     CRITICAL ARCHITECTURAL PRESERVATION:
@@ -178,6 +261,7 @@ export const stageRoom = async (
         TASK: Precise Image Editing and Object Manipulation.
         CONTEXT: You are editing a photo of a ${roomLabel}.
         INSTRUCTION: "${refinementPrompt}"
+        ${anchoredRefinementInstruction}
         ${architecturalPreservationInstruction}
         ${qualityInstruction}
         STRICT RULES:
@@ -192,6 +276,7 @@ export const stageRoom = async (
         TASK: Professional Architectural Room Emptying.
         OBJECTIVE: ${style.prompt}
         ${refinementPrompt ? `USER REFINEMENT INSTRUCTIONS: ${refinementPrompt}` : ''}
+        ${anchoredRefinementInstruction}
         ${architecturalPreservationInstruction}
         ${qualityInstruction}
         STRICT RULES:
@@ -206,6 +291,7 @@ export const stageRoom = async (
         TASK: Precise Image Editing for Real Estate.
         CONTEXT: You are editing a photo of a ${roomLabel}.
         INSTRUCTION: "${refinementPrompt}"
+        ${anchoredRefinementInstruction}
         ${architecturalPreservationInstruction}
         ${qualityInstruction}
         STRICT RULES:
@@ -262,18 +348,40 @@ export const stageRoom = async (
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       // Call the standard secure Firebase Gemini function for both Interior and Exterior scenes
-      const generateImage = httpsCallable<{imageBase64: string, prompt: string}, {base64: string}>(functions, 'generateImage');
-      const result = await generateImage({
+      const generateImage = httpsCallable<
+        {
+          imageBase64: string;
+          originalImageBase64?: string;
+          prompt: string;
+          aspectRatio: string;
+          imageSize: "1K" | "2K" | "4K";
+        },
+        { base64: string; mimeType?: string }
+      >(functions, 'generateImage', { timeout: 120000 });
+      const payload: {
+        imageBase64: string;
+        originalImageBase64?: string;
+        prompt: string;
+        aspectRatio: string;
+        imageSize: "1K" | "2K" | "4K";
+      } = {
         imageBase64: processedBase64,
-        prompt: prompt
-      });
+        prompt: prompt,
+        aspectRatio: closestAspectRatio,
+        imageSize: imageSize
+      };
+      if (processedOriginalBase64) {
+        payload.originalImageBase64 = processedOriginalBase64;
+      }
+      const result = await generateImage(payload);
       const data = result.data;
 
       if (!data.base64) {
         throw new Error("No image data returned from generator APIs");
       }
 
-      const outputData = `data:image/jpeg;base64,${data.base64}`;
+      const outputMimeType = data.mimeType || 'image/jpeg';
+      const outputData = `data:${outputMimeType};base64,${data.base64}`;
       return outputData;
 
     } catch (error: any) {

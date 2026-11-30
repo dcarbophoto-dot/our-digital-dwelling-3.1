@@ -53,9 +53,25 @@ export const changeDpiDataUrl = (base64: string, dpi: number): string => {
   return base64; // Fallback if no valid JFIF block
 };
 
+const blobToDataUrl = (blob: Blob): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Failed to convert blob to data URL"));
+      }
+    };
+    reader.onerror = () => reject(new Error("Failed to read image blob"));
+    reader.readAsDataURL(blob);
+  });
+};
+
 /**
- * Loads an image from a URL or Base64 string, scales it so the longest edge 
- * matches the max dimension, and applies 300 DPI data.
+ * Loads an image from a URL or Base64 string, downscales only if larger than
+ * maxDimension (never artificially upscaling on canvas), optionally draws a
+ * watermark, and applies DPI metadata without unnecessary JPEG re-encoding.
  */
 export const resizeAndFormatImage = async (
   sourceUrl: string,
@@ -63,32 +79,34 @@ export const resizeAndFormatImage = async (
   dpi: number = 300,
   watermarkText?: string
 ): Promise<string> => {
-  return new Promise(async (resolve, reject) => {
-    let src = sourceUrl;
-    let isHttp = src.startsWith('http');
-    let isBlob = false;
-    
-    if (isHttp) {
+  let src = sourceUrl;
+  let fetchedBlob: Blob | null = null;
+  const isHttp = src.startsWith('http');
+  let isBlob = false;
+
+  if (isHttp) {
+    try {
+      const response = await fetch(src, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`HTTP fetch failed: ${response.status}`);
+      fetchedBlob = await response.blob();
+      src = URL.createObjectURL(fetchedBlob);
+      isBlob = true;
+    } catch (err) {
+      // Fallback to CORS proxy
       try {
-        const response = await fetch(src, { cache: 'no-cache' });
-        if (!response.ok) throw new Error(`HTTP fetch failed: ${response.status}`);
-        const blob = await response.blob();
-        src = URL.createObjectURL(blob);
+        const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(src)}`;
+        const response = await fetch(proxyUrl);
+        if (!response.ok) throw new Error(`Proxy HTTP fetch failed: ${response.status}`);
+        fetchedBlob = await response.blob();
+        src = URL.createObjectURL(fetchedBlob);
         isBlob = true;
-      } catch (err) {
-        // Fallback to CORS proxy
-        try {
-          const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(src)}`;
-          const response = await fetch(proxyUrl);
-          const blob = await response.blob();
-          src = URL.createObjectURL(blob);
-          isBlob = true;
-        } catch (proxyErr) {
-          return reject(proxyErr);
-        }
+      } catch (proxyErr) {
+        throw proxyErr;
       }
     }
+  }
 
+  return new Promise((resolve, reject) => {
     const img = new Image();
     // Only apply crossOrigin if it's a raw HTTP URL that we are directly hot-loading
     // Never apply crossOrigin to a synthetic Blob URL, as it throws browser security errors!
@@ -96,20 +114,39 @@ export const resizeAndFormatImage = async (
       img.crossOrigin = "anonymous";
     }
     
-    img.onload = () => {
+    img.onload = async () => {
       if (isHttp && src.startsWith('blob:')) {
         URL.revokeObjectURL(src);
       }
       
       let { width, height } = img;
+      const needsDownscale = width > maxDimension || height > maxDimension;
+
+      // Avoid unnecessary lossy canvas re-encoding when the source is already a JPEG
+      // within target dimensions and no watermark needs to be drawn.
+      if (!needsDownscale && !watermarkText) {
+        if (!isHttp && /^data:image\/jpe?g;base64,/i.test(sourceUrl)) {
+          return resolve(changeDpiDataUrl(sourceUrl, dpi));
+        }
+        if (isHttp && fetchedBlob && /^image\/jpe?g$/i.test(fetchedBlob.type)) {
+          try {
+            const rawJpegDataUrl = await blobToDataUrl(fetchedBlob);
+            return resolve(changeDpiDataUrl(rawJpegDataUrl, dpi));
+          } catch (err) {
+            // Fall through to canvas encoding
+          }
+        }
+      }
       
-      // Calculate new dimensions to EXACTLY match maxDimension on the longest edge
-      if (width > height) {
-        height = Math.round((height * maxDimension) / width);
-        width = maxDimension;
-      } else {
-        width = Math.round((width * maxDimension) / height);
-        height = maxDimension;
+      // Only downscale if the image exceeds maxDimension — never upscale smaller images on canvas
+      if (needsDownscale) {
+        if (width > height) {
+          height = Math.round((height * maxDimension) / width);
+          width = maxDimension;
+        } else {
+          width = Math.round((width * maxDimension) / height);
+          height = maxDimension;
+        }
       }
       
       const canvas = document.createElement('canvas');
