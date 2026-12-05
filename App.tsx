@@ -19,6 +19,12 @@ import UserGuide from './UserGuide';
 import { AdminDashboard } from './src/components/AdminDashboard';
 import { Tutorials } from './src/components/Tutorials';
 import MLSCompliance from './src/MLSCompliance';
+import {
+  ChristmasTreeButton,
+  ChristmasBrandHolly,
+  ChristmasTopBarDecor,
+  ChristmasAmbientOverlay,
+} from './src/components/ChristmasDecorations';
 
 const App: React.FC = () => {
   // Auth State
@@ -95,20 +101,43 @@ const App: React.FC = () => {
     const saved = localStorage.getItem('theme');
     return saved ? saved === 'dark' : true;
   });
+  const [isChristmasMode, setIsChristmasMode] = useState(() => {
+    return localStorage.getItem('christmasSkin') === 'true';
+  });
   
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const [isHoveringProfile, setIsHoveringProfile] = useState(false);
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
+    if (isChristmasMode) {
+      document.documentElement.classList.add('dark', 'christmas');
+      localStorage.setItem('christmasSkin', 'true');
     } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
+      document.documentElement.classList.remove('christmas');
+      localStorage.setItem('christmasSkin', 'false');
+      if (isDarkMode) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      }
     }
-  }, [isDarkMode]);
+  }, [isDarkMode, isChristmasMode]);
+
+  const handleToggleDarkMode = () => {
+    if (isChristmasMode) {
+      setIsChristmasMode(false);
+      setIsDarkMode(false);
+    } else {
+      setIsDarkMode(prev => !prev);
+    }
+  };
+
+  const handleToggleChristmasMode = () => {
+    setIsChristmasMode(prev => !prev);
+  };
 
   useEffect(() => {
     if (showProfileMenu && !isHoveringProfile) {
@@ -1460,14 +1489,20 @@ const App: React.FC = () => {
   if (showFreeTrialPromo && !user) {
     return (
       <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white overflow-x-hidden relative transition-colors">
-        <header className="fixed top-0 left-0 right-0 z-[60] bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex items-center justify-between transition-colors">
+        {isChristmasMode && <ChristmasAmbientOverlay />}
+        <header className="fixed top-0 left-0 right-0 z-[60] bg-white/80 dark:bg-slate-950/80 christmas:bg-[#082215]/92 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 christmas:border-red-900/60 px-6 py-4 flex items-center justify-between transition-colors">
+          {isChristmasMode && <ChristmasTopBarDecor />}
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowFreeTrialPromo(false)}>
-            <div className="bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
+            <div className="relative bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
+              {isChristmasMode && <ChristmasBrandHolly />}
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             </div>
             <span className="text-xl font-black tracking-tight uppercase">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
           </div>
-          <button onClick={() => { setShowFreeTrialPromo(false); setShowAuth(false); }} className="text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Back to Site</button>
+          <div className="flex items-center gap-3">
+            <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+            <button onClick={() => { setShowFreeTrialPromo(false); setShowAuth(false); }} className="text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Back to Site</button>
+          </div>
         </header>
 
         <main className="pt-32 pb-20 px-6">
@@ -1482,7 +1517,7 @@ const App: React.FC = () => {
                  <p className="text-sm font-bold text-slate-600 dark:text-slate-400 mb-6 text-center max-w-2xl px-6">
                    During your FREE TRIAL all features are available and use 1 credit so you can try them all! Please be aware during subscription service, features can cost 1 to 5 credits depending on style.
                  </p>
-                 <button onClick={() => { setShowAuth(true); setIsLoginView(false); setShowFreeTrialPromo(false); }} className="bg-indigo-600 dark:bg-[#4adb17] text-white px-10 py-5 rounded-[2rem] text-lg font-black shadow-2xl shadow-indigo-600/30 dark:shadow-[#4adb17]/30 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] transition-all">Sign Up & Claim Credits</button>
+                 <button onClick={() => { setShowAuth(true); setIsLoginView(false); setShowFreeTrialPromo(false); }} className="bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-10 py-5 rounded-[2rem] text-lg font-black shadow-2xl shadow-indigo-600/30 dark:shadow-[#4adb17]/30 christmas:shadow-red-600/35 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all">Sign Up & Claim Credits</button>
               </div>
             </div>
 
@@ -1543,7 +1578,7 @@ const App: React.FC = () => {
                 <h2 className="text-2xl font-black">Ready to elevate your listings?</h2>
                 <p className="text-slate-400 text-sm">Join over 2,000 agents already using Our Digital Dwelling.</p>
               </div>
-              <button onClick={() => { setShowAuth(true); setIsLoginView(false); setShowFreeTrialPromo(false); }} className="bg-indigo-600 dark:bg-[#4adb17] text-white px-8 py-4 rounded-2xl text-base font-black shadow-xl shadow-indigo-600/30 dark:shadow-[#4adb17]/30 hover:bg-indigo-500 dark:hover:bg-[#3cae12] transition-all shrink-0">Claim 7 Credits Free</button>
+              <button onClick={() => { setShowAuth(true); setIsLoginView(false); setShowFreeTrialPromo(false); }} className="bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-8 py-4 rounded-2xl text-base font-black shadow-xl shadow-indigo-600/30 dark:shadow-[#4adb17]/30 christmas:shadow-red-600/35 hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all shrink-0">Claim 7 Credits Free</button>
             </div>
           </div>
         </main>
@@ -1555,9 +1590,12 @@ const App: React.FC = () => {
   if (!user && !showAuth && !showVerificationScreen && !showResetSuccess) {
     return (
       <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white overflow-x-hidden relative transition-colors">
-        <header className="fixed top-0 left-0 right-0 z-[60] bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex items-center justify-between transition-colors">
+        {isChristmasMode && <ChristmasAmbientOverlay />}
+        <header className="fixed top-0 left-0 right-0 z-[60] bg-white/80 dark:bg-slate-950/80 christmas:bg-[#082215]/92 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 christmas:border-red-900/60 px-6 py-4 flex items-center justify-between transition-colors">
+          {isChristmasMode && <ChristmasTopBarDecor />}
           <div className="flex items-center gap-2">
-            <div className="bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
+            <div className="relative bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
+              {isChristmasMode && <ChristmasBrandHolly />}
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             </div>
             <span className="text-xl font-black tracking-tight uppercase">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
@@ -1565,14 +1603,15 @@ const App: React.FC = () => {
 
           {/* TOP CENTER BUTTON */}
           <div className="absolute left-1/2 -translate-x-1/2 hidden md:block">
-            <button onClick={() => setShowFreeTrialPromo(true)} className="bg-indigo-600 dark:bg-[#4adb17] text-white px-6 py-2 rounded-full text-xs font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 dark:shadow-[#4adb17]/20 hover:scale-105 hover:bg-indigo-500 dark:hover:bg-[#3cae12] transition-all">Start your FREE Trial Today!</button>
+            <button onClick={() => setShowFreeTrialPromo(true)} className="bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-6 py-2 rounded-full text-xs font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-105 hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all">Start your FREE Trial Today!</button>
           </div>
 
-          <div className="flex items-center gap-4">
-             <button onClick={() => setIsDarkMode(!isDarkMode)} className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
-               {isDarkMode ? <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
+          <div className="flex items-center gap-3">
+             <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+             <button onClick={handleToggleDarkMode} className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
+               {(isDarkMode || isChristmasMode) ? <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
              </button>
-             <button onClick={() => setShowAuth(true)} className="bg-slate-900 dark:bg-slate-800 text-white px-6 py-2 rounded-xl text-sm font-bold hover:bg-slate-800 dark:hover:bg-slate-700 transition-all shadow-lg shadow-slate-900/10">Sign In</button>
+             <button onClick={() => setShowAuth(true)} className="bg-slate-900 dark:bg-slate-800 christmas:bg-[#14532d] christmas:border christmas:border-emerald-500/40 christmas:hover:bg-[#166534] text-white px-6 py-2 rounded-xl text-sm font-bold hover:bg-slate-800 dark:hover:bg-slate-700 transition-all shadow-lg shadow-slate-900/10">Sign In</button>
           </div>
         </header>
 
@@ -1619,7 +1658,7 @@ const App: React.FC = () => {
                   </div>
                   <p className="text-sm font-bold text-slate-700 dark:text-slate-300 leading-relaxed">Works on your smartphone, tablet or computer, high quality image ready in seconds for download!</p>
                 </div>
-                <button onClick={() => setShowFreeTrialPromo(true)} className="w-full bg-indigo-600 dark:bg-[#4adb17] text-white px-8 py-4 rounded-2xl text-lg font-black shadow-xl shadow-indigo-600/20 dark:shadow-[#4adb17]/20 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] transition-all uppercase tracking-wide">Sign up for our FREE TRIAL</button>
+                <button onClick={() => setShowFreeTrialPromo(true)} className="w-full bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-8 py-4 rounded-2xl text-lg font-black shadow-xl shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all uppercase tracking-wide">Sign up for our FREE TRIAL</button>
               </div>
             </div>
             <div className="flex-1 relative w-full flex flex-col items-center">
@@ -1731,10 +1770,11 @@ const App: React.FC = () => {
           </div>
         </section>
 
-        <footer className="py-20 px-6 border-t border-slate-100 dark:border-slate-800 text-center transition-colors">
+        <footer className="py-20 px-6 border-t border-slate-100 dark:border-slate-800 christmas:border-red-900/50 text-center transition-colors">
           <div className="max-w-7xl mx-auto space-y-10">
             <div className="flex items-center justify-center gap-2">
-              <div className="bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
+              <div className="relative bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
+                {isChristmasMode && <ChristmasBrandHolly />}
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
               </div>
               <span className="text-xl font-black tracking-tight uppercase text-slate-900 dark:text-white">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
@@ -1813,9 +1853,13 @@ const App: React.FC = () => {
     // ...
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white">
-        <div className="max-w-md w-full bg-white/70 backdrop-blur-md dark:bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl border border-white/30 dark:border-slate-800">
+        {isChristmasMode && <ChristmasAmbientOverlay />}
+        <div className="max-w-md w-full bg-white/70 backdrop-blur-md dark:bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl border border-white/30 dark:border-slate-800 christmas:border-red-900/60">
           <div className="text-center mb-10">
-            <div onClick={() => setShowAuth(false)} className="cursor-pointer bg-indigo-600 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+            <div onClick={() => setShowAuth(false)} className="relative cursor-pointer bg-indigo-600 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6">
+              {isChristmasMode && <ChristmasBrandHolly />}
+              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
             <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></h1>
             <p className="text-xs font-black uppercase tracking-widest text-slate-400 mt-2">Professional Access Portal</p>
           </div>
@@ -1854,10 +1898,15 @@ const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col md:h-screen overflow-x-hidden md:overflow-hidden transition-colors">
-      <nav className="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 xl:px-6 py-3 flex items-center justify-between shadow-sm shrink-0 relative transition-colors">
+      {isChristmasMode && <ChristmasAmbientOverlay />}
+      <nav className="sticky top-0 z-50 bg-white dark:bg-slate-900 christmas:bg-[#082215]/95 border-b border-slate-200 dark:border-slate-800 christmas:border-red-900/60 px-4 xl:px-6 py-3 flex items-center justify-between shadow-sm shrink-0 relative transition-colors">
+        {isChristmasMode && <ChristmasTopBarDecor />}
         <div className="flex items-center gap-2">
-          <div className="bg-indigo-600 p-2 rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
-          <span className="text-xl font-bold tracking-tight">Our Digital <span className="text-indigo-600">Dwelling</span></span>
+          <div className="relative bg-indigo-600 p-2 rounded-lg">
+            {isChristmasMode && <ChristmasBrandHolly />}
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <span className="text-xl font-bold tracking-tight">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
         </div>
 
         {/* Centered Credit Badge - Conditional: Meter vs Add Credits Button */}
@@ -1902,12 +1951,14 @@ const App: React.FC = () => {
           )}
           <button onClick={() => fileInputRef.current?.click()} className="text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 px-4 py-2 rounded-xl shadow-md">+ Add Photos</button>
           
+          <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="nav" />
+
           <button 
-            onClick={() => setIsDarkMode(!isDarkMode)} 
+            onClick={handleToggleDarkMode} 
             className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
             title="Toggle Dark Mode"
           >
-            {isDarkMode ? (
+            {(isDarkMode || isChristmasMode) ? (
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             ) : (
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -2383,7 +2434,7 @@ const App: React.FC = () => {
               {/* Basic Plan Card */}
               <div className="bg-slate-50 dark:bg-slate-800/50 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 flex flex-col items-center text-center">
                 <div className="bg-white dark:bg-slate-800 w-16 h-16 rounded-3xl flex items-center justify-center mb-6 shadow-sm border border-slate-100 dark:border-slate-700">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-600 dark:text-indigo-400"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 </div>
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">{PRICING.basic_sub.name}</h3>
                 <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm font-medium">Lite plan for individual agents.</p>
@@ -2401,7 +2452,7 @@ const App: React.FC = () => {
               <div className="bg-slate-50 dark:bg-slate-800/50 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 flex flex-col items-center text-center shadow-2xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden">
                 <div className="absolute top-6 right-6 rotate-12 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Most Popular</div>
                 <div className="bg-white dark:bg-slate-800 w-16 h-16 rounded-3xl flex items-center justify-center mb-6 shadow-sm border border-slate-100 dark:border-slate-700">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-600 dark:text-indigo-400"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                 </div>
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">{PRICING.standard_sub.name}</h3>
                 <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm font-medium">For busy agents with multiple listings.</p>
@@ -2419,7 +2470,7 @@ const App: React.FC = () => {
               {/* Premium Plan Card */}
               <div className="bg-slate-50 dark:bg-slate-800/50 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 flex flex-col items-center text-center">
                 <div className="bg-white dark:bg-slate-800 w-16 h-16 rounded-3xl flex items-center justify-center mb-6 shadow-sm border border-slate-100 dark:border-slate-700">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-600 dark:text-indigo-400"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                 </div>
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">{PRICING.premium_sub.name}</h3>
                 <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm font-medium">For power users and teams.</p>
@@ -2454,7 +2505,7 @@ const App: React.FC = () => {
                 return (
                   <div key={key} className="bg-slate-50 dark:bg-slate-800/50 rounded-[2.5rem] p-8 border border-slate-200 dark:border-slate-700 flex flex-col items-center text-center shadow-sm hover:shadow-xl transition-all">
                     <div className="bg-white dark:bg-slate-800 w-16 h-16 rounded-3xl flex items-center justify-center mb-6 shadow-sm border border-slate-100 dark:border-slate-700">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-600 dark:text-indigo-400"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
                     </div>
                     <h3 className="text-xl font-black text-slate-900 dark:text-white mb-2">{pack.name}</h3>
                     {pack.description && <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm font-medium">{pack.description}</p>}
