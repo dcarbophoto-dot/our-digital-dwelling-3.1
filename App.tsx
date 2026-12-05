@@ -97,25 +97,57 @@ const App: React.FC = () => {
   const [downloadType, setDownloadType] = useState<'staged' | 'original' | 'single'>('staged');
   const [singleDownloadItemId, setSingleDownloadItemId] = useState<string | null>(null);
   const [showWatermarkMenu, setShowWatermarkMenu] = useState(false);
+  const isChristmasDefaultWindow = (date: Date = new Date()) => {
+    // Default to Christmas theme through December 28 (reverts to normal default on December 29)
+    return date.getMonth() === 11 && date.getDate() < 29;
+  };
+
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
     return saved ? saved === 'dark' : true;
   });
   const [isChristmasMode, setIsChristmasMode] = useState(() => {
-    return localStorage.getItem('christmasSkin') === 'true';
+    const now = new Date();
+    const inHolidayWindow = isChristmasDefaultWindow(now);
+    try {
+      const saved = localStorage.getItem('christmasSkinChoice');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (
+          typeof parsed?.enabled === 'boolean' &&
+          parsed?.duringHolidayWindow === inHolidayWindow &&
+          parsed?.year === now.getFullYear()
+        ) {
+          return parsed.enabled;
+        }
+      }
+    } catch {
+      // Ignore malformed stored value and fall back to seasonal default
+    }
+    return inHolidayWindow;
   });
   
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
   const [isHoveringProfile, setIsHoveringProfile] = useState(false);
 
+  const saveChristmasChoice = (enabled: boolean) => {
+    const now = new Date();
+    localStorage.setItem(
+      'christmasSkinChoice',
+      JSON.stringify({
+        enabled,
+        duringHolidayWindow: isChristmasDefaultWindow(now),
+        year: now.getFullYear(),
+      })
+    );
+  };
+
   useEffect(() => {
     if (isChristmasMode) {
       document.documentElement.classList.add('dark', 'christmas');
-      localStorage.setItem('christmasSkin', 'true');
     } else {
       document.documentElement.classList.remove('christmas');
-      localStorage.setItem('christmasSkin', 'false');
       if (isDarkMode) {
         document.documentElement.classList.add('dark');
         localStorage.setItem('theme', 'dark');
@@ -128,6 +160,7 @@ const App: React.FC = () => {
 
   const handleToggleDarkMode = () => {
     if (isChristmasMode) {
+      saveChristmasChoice(false);
       setIsChristmasMode(false);
       setIsDarkMode(false);
     } else {
@@ -136,7 +169,11 @@ const App: React.FC = () => {
   };
 
   const handleToggleChristmasMode = () => {
-    setIsChristmasMode(prev => !prev);
+    setIsChristmasMode(prev => {
+      const next = !prev;
+      saveChristmasChoice(next);
+      return next;
+    });
   };
 
   useEffect(() => {
