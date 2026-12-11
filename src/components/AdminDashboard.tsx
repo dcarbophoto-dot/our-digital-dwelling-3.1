@@ -6,6 +6,9 @@ import {
   adminApproveUser,
   adminResendVerification,
   adminUpdateCredits,
+  adminSendBulkEmail,
+  BulkEmailAudience,
+  BulkEmailResult,
 } from '../../services/dbService';
 
 interface AdminDashboardProps {
@@ -27,6 +30,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
   const [manualEmailInput, setManualEmailInput] = useState('');
   const [showManualApproveBox, setShowManualApproveBox] = useState(false);
   const [isApprovingByEmail, setIsApprovingByEmail] = useState(false);
+
+  // Bulk Email Composer State
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkAudience, setBulkAudience] = useState<Exclude<BulkEmailAudience, 'test'>>('all');
+  const [bulkSubject, setBulkSubject] = useState('');
+  const [bulkBody, setBulkBody] = useState('');
+  const [isSendingBulk, setIsSendingBulk] = useState(false);
+  const [isSendingTest, setIsSendingTest] = useState(false);
+  const [bulkError, setBulkError] = useState('');
+  const [bulkResult, setBulkResult] = useState<BulkEmailResult | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -167,9 +180,107 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
     });
   }, [users, statusFilter, searchQuery, sortField, sortDirection]);
 
-  const handleBulkEmail = () => {
-    const bccEmails = users.map(u => u.email).filter(Boolean).join(',');
-    window.location.href = `mailto:?bcc=${bccEmails}`;
+  const bulkAudienceStats = useMemo(() => {
+    const compute = (aud: Exclude<BulkEmailAudience, 'test'>) => {
+      const seen = new Set<string>();
+      let count = 0;
+      let skipped = 0;
+      for (const u of users) {
+        const emailLower = (u.email || '').trim().toLowerCase();
+        if (!emailLower || u.isDisabled) continue;
+        const planLower = (u.plan || 'free').trim().toLowerCase();
+        const matches =
+          aud === 'all' ||
+          (aud === 'verified' && u.emailVerified === true) ||
+          (aud === 'pending' && u.emailVerified === false) ||
+          (aud === 'free' && planLower === 'free') ||
+          (aud === 'paid' && planLower !== 'free');
+        if (!matches) continue;
+        if (u.marketingUnsubscribed) {
+          skipped += 1;
+          continue;
+        }
+        if (seen.has(emailLower)) continue;
+        seen.add(emailLower);
+        count += 1;
+      }
+      return { count, skipped };
+    };
+
+    return {
+      all: compute('all'),
+      verified: compute('verified'),
+      free: compute('free'),
+      paid: compute('paid'),
+      pending: compute('pending'),
+    };
+  }, [users]);
+
+  const selectedBulkStats = bulkAudienceStats[bulkAudience];
+
+  const handleOpenBulkModal = () => {
+    setBulkError('');
+    setBulkResult(null);
+    setShowBulkModal(true);
+  };
+
+  const handleSendTestBulkEmail = async () => {
+    if (!bulkSubject.trim() || !bulkBody.trim()) {
+      setBulkError('Please enter both a subject and a message first.');
+      return;
+    }
+    setIsSendingTest(true);
+    setBulkError('');
+    setBulkResult(null);
+    try {
+      const res = await adminSendBulkEmail({
+        subject: bulkSubject.trim(),
+        body: bulkBody.trim(),
+        audience: 'test',
+      });
+      setBulkResult(res);
+    } catch (err: any) {
+      console.error('Failed to send test bulk email:', err);
+      setBulkError(err?.message || 'Failed to send test email. Make sure your domain is verified in Resend.');
+    } finally {
+      setIsSendingTest(false);
+    }
+  };
+
+  const handleSendBulkEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bulkSubject.trim() || !bulkBody.trim()) {
+      setBulkError('Please enter both a subject and a message.');
+      return;
+    }
+    if (selectedBulkStats.count === 0) {
+      setBulkError('There are no subscribed recipients in this audience.');
+      return;
+    }
+    const confirmed = window.confirm(
+      `Send "${bulkSubject.trim()}" to ${selectedBulkStats.count} user${selectedBulkStats.count === 1 ? '' : 's'} from hello@ourdigitaldwelling.com?`
+    );
+    if (!confirmed) return;
+
+    setIsSendingBulk(true);
+    setBulkError('');
+    setBulkResult(null);
+    try {
+      const res = await adminSendBulkEmail({
+        subject: bulkSubject.trim(),
+        body: bulkBody.trim(),
+        audience: bulkAudience,
+      });
+      setBulkResult(res);
+      if (res.sentCount > 0 && res.failedCount === 0) {
+        setNotice(`Sent bulk email "${bulkSubject.trim()}" to ${res.sentCount} user${res.sentCount === 1 ? '' : 's'}.`);
+      }
+    } catch (err: any) {
+      console.error('Failed to send bulk email:', err);
+      setBulkError(err?.message || 'Failed to send bulk email. Make sure your domain is verified in Resend.');
+    } finally {
+      setIsSendingBulk(false);
+    }
   };
 
   return (
@@ -191,10 +302,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>
           <button
-            onClick={handleBulkEmail}
+            onClick={handleOpenBulkModal}
             className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none transition-colors"
           >
-            Bulk Email All Users
+            Bulk Email Users
           </button>
           <button
             onClick={onBack}
@@ -417,7 +528,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                           <img className="h-10 w-10 rounded-full border border-gray-200 dark:border-gray-700" src={user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.email || 'User')}`} alt="" />
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900 dark:text-white">{user.name || 'Unknown Name'}</div>
+                          <div className="flex items-center gap-2">
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{user.name || 'Unknown Name'}</div>
+                            {user.marketingUnsubscribed && (
+                              <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
+                                Unsubscribed
+                              </span>
+                            )}
+                          </div>
                           <div className="text-sm text-gray-500 dark:text-gray-400">
                             <a href={`mailto:${user.email}`} className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline flex items-center gap-1 transition-colors">
                               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
@@ -514,6 +632,170 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
           )}
         </div>
       </div>
+
+      {showBulkModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">Bulk Email Users (via Resend)</h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Sends individual emails from <span className="font-mono">hello@ourdigitaldwelling.com</span> with an automatic unsubscribe link.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowBulkModal(false)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold px-2"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSendBulkEmail} className="p-6 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
+                  Audience
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: 'all', label: 'All Subscribed' },
+                      { id: 'verified', label: 'Verified Only' },
+                      { id: 'free', label: 'Free Plan' },
+                      { id: 'paid', label: 'Paid / Top-Up' },
+                      { id: 'pending', label: 'Pending Approval' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setBulkAudience(opt.id);
+                        setBulkResult(null);
+                      }}
+                      className={`px-3 py-2 rounded-lg text-left border text-xs font-semibold transition-colors ${
+                        bulkAudience === opt.id
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-indigo-400'
+                      }`}
+                    >
+                      <div>{opt.label}</div>
+                      <div className={`text-[11px] font-normal mt-0.5 ${bulkAudience === opt.id ? 'text-indigo-100' : 'text-gray-500 dark:text-gray-400'}`}>
+                        {bulkAudienceStats[opt.id].count} recipient{bulkAudienceStats[opt.id].count === 1 ? '' : 's'}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                {selectedBulkStats.skipped > 0 && (
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {selectedBulkStats.skipped} unsubscribed user{selectedBulkStats.skipped === 1 ? '' : 's'} automatically excluded.
+                  </p>
+                )}
+                {selectedBulkStats.count > 100 && (
+                  <div className="mt-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
+                    Heads up: Resend's free plan allows up to <strong>100 emails/day</strong>. You have <strong>{selectedBulkStats.count}</strong> recipients selected — filter by segment or upgrade Resend to Pro if you need to send to everyone in one day.
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="bulk-subject" className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
+                  Subject
+                </label>
+                <input
+                  id="bulk-subject"
+                  type="text"
+                  required
+                  value={bulkSubject}
+                  onChange={(e) => setBulkSubject(e.target.value)}
+                  placeholder="New 4K exterior staging & faster virtual decluttering!"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="bulk-body" className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                    Message
+                  </label>
+                  <span className="text-[11px] text-gray-500 dark:text-gray-400">
+                    Tip: use <code className="font-mono bg-gray-100 dark:bg-gray-700 px-1 rounded">{'{{name}}'}</code> to personalize greetings
+                  </span>
+                </div>
+                <textarea
+                  id="bulk-body"
+                  rows={8}
+                  required
+                  value={bulkBody}
+                  onChange={(e) => setBulkBody(e.target.value)}
+                  placeholder={`Hi {{name}},\n\nWe just rolled out a big update at Our Digital Dwelling...\n\nReply anytime if you have questions!`}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-sans"
+                />
+              </div>
+
+              {bulkError && (
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
+                  {bulkError}
+                </div>
+              )}
+
+              {bulkResult && (
+                <div
+                  className={`p-3 rounded-lg border text-xs ${
+                    bulkResult.failedCount > 0
+                      ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                      : 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                  }`}
+                >
+                  {bulkResult.isTest ? (
+                    <span>Test email sent to your admin inbox! Check how it looks before sending to everyone.</span>
+                  ) : (
+                    <div>
+                      <div className="font-semibold">
+                        Sent to {bulkResult.sentCount} of {bulkResult.totalTargeted} user{bulkResult.totalTargeted === 1 ? '' : 's'}
+                        {bulkResult.failedCount > 0 ? ` (${bulkResult.failedCount} failed)` : ''}.
+                      </div>
+                      {bulkResult.errorDetails && <div className="mt-1">{bulkResult.errorDetails}</div>}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={handleSendTestBulkEmail}
+                  disabled={isSendingTest || isSendingBulk}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 disabled:opacity-50 transition-colors"
+                >
+                  {isSendingTest ? 'Sending Test...' : 'Send Test to Me'}
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowBulkModal(false)}
+                    disabled={isSendingBulk}
+                    className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSendingBulk || isSendingTest || selectedBulkStats.count === 0}
+                    className="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-sm"
+                  >
+                    {isSendingBulk
+                      ? 'Sending...'
+                      : `Send to ${selectedBulkStats.count} User${selectedBulkStats.count === 1 ? '' : 's'}`}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

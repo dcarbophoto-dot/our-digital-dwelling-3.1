@@ -19,6 +19,7 @@ export interface UserProfile {
   emailVerified?: boolean;
   manuallyApproved?: boolean;
   approvedAt?: number;
+  marketingUnsubscribed?: boolean;
   providers?: string[];
 }
 
@@ -71,6 +72,34 @@ export const adminApproveUser = async (params: { targetUid?: string; email?: str
 export const adminResendVerification = async (targetUid: string): Promise<{ success: boolean; alreadyVerified?: boolean }> => {
   const resendFn = httpsCallable(functions, 'adminResendVerificationEmail');
   const { data }: any = await resendFn({ targetUid });
+  return data;
+};
+
+export type BulkEmailAudience = 'all' | 'verified' | 'free' | 'paid' | 'pending' | 'test';
+
+export interface BulkEmailResult {
+  success: boolean;
+  isTest: boolean;
+  sentCount: number;
+  failedCount: number;
+  skippedUnsubscribed: number;
+  totalTargeted: number;
+  errorDetails?: string;
+}
+
+export const adminSendBulkEmail = async (params: {
+  subject: string;
+  body: string;
+  audience: BulkEmailAudience;
+}): Promise<BulkEmailResult> => {
+  const sendFn = httpsCallable(functions, 'adminSendBulkEmail');
+  const { data }: any = await sendFn(params);
+  return data as BulkEmailResult;
+};
+
+export const unsubscribeMarketingEmail = async (uid: string, token: string): Promise<{ success: boolean }> => {
+  const unsubFn = httpsCallable(functions, 'unsubscribeMarketingEmail');
+  const { data }: any = await unsubFn({ uid, token });
   return data;
 };
 

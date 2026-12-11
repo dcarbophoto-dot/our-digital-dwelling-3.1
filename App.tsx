@@ -4,7 +4,7 @@ import { INTERIOR_STYLES, OUTDOOR_STYLES, ROOM_TYPES, ALL_STYLES, INTERIOR_ROOM_
 import { StagingStyle, StagedItem, RoomType, HistoryItem, StyleCategory } from './types';
 import { stageRoom, upscaleExteriorNative4K } from './services/geminiService';
 import { subscribeToAuth, login, register, logout, resetPassword, loginWithGoogle, deleteUserAccount, resendVerificationEmail, verifyEmailWithCode } from './services/authService';
-import { getUserProfile, updateUserProfile, deleteUserProfile, UserProfile, saveFileRecord, getUserFiles, FileRecord, deductCredit, createStripeCheckout, createProject, getUserProjects, ProjectRecord, setupStripeSync, createPortalLink, deleteProject, updateLastLogin } from './services/dbService';
+import { getUserProfile, updateUserProfile, deleteUserProfile, UserProfile, saveFileRecord, getUserFiles, FileRecord, deductCredit, createStripeCheckout, createProject, getUserProjects, ProjectRecord, setupStripeSync, createPortalLink, deleteProject, updateLastLogin, unsubscribeMarketingEmail } from './services/dbService';
 import { resizeAndFormatImage } from './src/utils/imageExportUtils';
 import { upscaleImage } from './services/upscaleService';
 import { uploadBase64ToStorage } from './services/storageService';
@@ -43,6 +43,7 @@ const App: React.FC = () => {
   const [resendStatus, setResendStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [emailVerifyState, setEmailVerifyState] = useState<'idle' | 'verifying' | 'success' | 'error'>('idle');
   const [emailVerifyError, setEmailVerifyError] = useState('');
+  const [unsubscribeState, setUnsubscribeState] = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
   const [showTerms, setShowTerms] = useState(false);
   const [showRefundPolicy, setShowRefundPolicy] = useState(false);
   const [showContactUs, setShowContactUs] = useState(false);
@@ -283,6 +284,21 @@ const App: React.FC = () => {
     const statusParam = params.get('payment_status');
     const modeParam = params.get('mode');
     const oobCode = params.get('oobCode');
+    const unsubscribeParam = params.get('unsubscribe');
+    const unsubUid = params.get('uid');
+    const unsubToken = params.get('token');
+
+    if (unsubscribeParam === '1' && unsubUid && unsubToken) {
+      setUnsubscribeState('processing');
+      window.history.replaceState({}, '', '/');
+      unsubscribeMarketingEmail(unsubUid, unsubToken)
+        .then(() => setUnsubscribeState('success'))
+        .catch((err: any) => {
+          console.error('Unsubscribe failed:', err);
+          setUnsubscribeState('error');
+        });
+      return;
+    }
 
     if (modeParam === 'verifyEmail' && oobCode) {
       setEmailVerifyState('verifying');
@@ -1651,6 +1667,57 @@ const App: React.FC = () => {
             </div>
           </div>
         </main>
+      </div>
+    );
+  }
+
+  // One-Click Marketing Email Unsubscribe Screen
+  if (unsubscribeState !== 'idle') {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white text-center">
+        <div className="max-w-md w-full bg-white/70 backdrop-blur-md dark:bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl relative z-10 border border-white/30 dark:border-slate-800">
+          {unsubscribeState === 'processing' && (
+            <>
+              <div className="bg-indigo-600 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-indigo-600/20 animate-pulse">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Updating Preferences...</h1>
+              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">Processing your unsubscribe request.</p>
+            </>
+          )}
+
+          {unsubscribeState === 'success' && (
+            <>
+              <div className="bg-emerald-500 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Unsubscribed</h1>
+              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-8">You have been removed from Our Digital Dwelling marketing emails. You will still receive essential account and billing notifications.</p>
+              <button
+                onClick={() => setUnsubscribeState('idle')}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl transition-colors"
+              >
+                Return to Site
+              </button>
+            </>
+          )}
+
+          {unsubscribeState === 'error' && (
+            <>
+              <div className="bg-amber-500 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-amber-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Unsubscribe Link Invalid</h1>
+              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-8">We couldn't verify this unsubscribe link. Email <a href="mailto:support@ourdigitaldwelling.com?subject=Unsubscribe%20Request" className="text-indigo-600 dark:text-indigo-400 font-bold underline">support@ourdigitaldwelling.com</a> and we will opt you out immediately.</p>
+              <button
+                onClick={() => setUnsubscribeState('idle')}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl transition-colors"
+              >
+                Return to Site
+              </button>
+            </>
+          )}
+        </div>
       </div>
     );
   }

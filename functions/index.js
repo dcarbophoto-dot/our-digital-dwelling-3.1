@@ -34,6 +34,7 @@ setGlobalOptions({ maxInstances: 10 });
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const { GoogleGenAI } = require("@google/genai");
+const crypto = require("crypto");
 
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
 const resendApiKey = defineSecret("RESEND_API_KEY");
@@ -41,8 +42,104 @@ const resendApiKey = defineSecret("RESEND_API_KEY");
 const APP_BASE_URL = "https://ourdigitaldwelling.com";
 const SUPPORT_EMAIL = "support@ourdigitaldwelling.com";
 const DEFAULT_FROM_EMAIL = "Our Digital Dwelling <noreply@ourdigitaldwelling.com>";
+const DEFAULT_MARKETING_FROM_EMAIL = "Our Digital Dwelling <hello@ourdigitaldwelling.com>";
 const ADMIN_EMAILS = new Set(["dcarbophoto@gmail.com"]);
 const VERIFICATION_COOLDOWN_MS = 45 * 1000;
+
+const createUnsubscribeToken = (uid, secret) =>
+  crypto
+    .createHmac("sha256", secret)
+    .update(`unsubscribe:${uid}`)
+    .digest("hex")
+    .slice(0, 32);
+
+const verifyUnsubscribeToken = (uid, token, secret) => {
+  if (!uid || !token || typeof token !== "string") return false;
+  const expected = createUnsubscribeToken(uid, secret);
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(token, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+};
+
+const formatBodyToHtml = (rawText) => {
+  const escaped = escapeHtml(rawText).replace(
+    /(https?:\/\/[^\s<]+)/g,
+    '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;">$1</a>'
+  );
+  return escaped
+    .split(/\n{2,}/)
+    .map((paragraph) => `<p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#334155;">${paragraph.replace(/\n/g, "<br />")}</p>`)
+    .join("\n");
+};
+
+const buildBulkEmailPayload = ({ to, subject, body, displayName, unsubscribeUrl, fromEmail }) => {
+  const safeName = displayName || "there";
+  const personalizedBody = body.replace(/\{\{\s*name\s*\}\}/gi, safeName);
+  const personalizedSubject = subject.replace(/\{\{\s*name\s*\}\}/gi, safeName);
+  const bodyHtml = formatBodyToHtml(personalizedBody);
+  const safeUnsubscribeUrl = escapeHtml(unsubscribeUrl);
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(personalizedSubject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#ffffff;border-radius:16px;border:1px solid #e2e8f0;overflow:hidden;">
+          <tr>
+            <td style="padding:32px 32px 24px 32px;">
+              <p style="margin:0 0 12px 0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#4f46e5;">Our Digital Dwelling</p>
+              ${bodyHtml}
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0 8px 0;">
+                <tr>
+                  <td style="border-radius:10px;background-color:#4f46e5;">
+                    <a href="${APP_BASE_URL}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">Open Our Digital Dwelling</a>
+                  </td>
+                </tr>
+              </table>
+              <hr style="border:none;border-top:1px solid #e2e8f0;margin:28px 0 16px 0;" />
+              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#64748b;">
+                You are receiving this email because you have an account at <a href="${APP_BASE_URL}" style="color:#4f46e5;text-decoration:none;">ourdigitaldwelling.com</a>. Need help? Reply to this email or contact <a href="mailto:${SUPPORT_EMAIL}" style="color:#4f46e5;text-decoration:none;">${SUPPORT_EMAIL}</a>.
+              </p>
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#94a3b8;">
+                <a href="${safeUnsubscribeUrl}" style="color:#64748b;text-decoration:underline;">Unsubscribe from marketing updates</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    personalizedBody,
+    "",
+    `Visit Our Digital Dwelling: ${APP_BASE_URL}`,
+    `Support: ${SUPPORT_EMAIL}`,
+    "",
+    `Unsubscribe from marketing updates: ${unsubscribeUrl}`,
+  ].join("\n");
+
+  return {
+    from: fromEmail,
+    to: [to],
+    reply_to: SUPPORT_EMAIL,
+    subject: personalizedSubject,
+    headers: {
+      "List-Unsubscribe": `<${unsubscribeUrl}>`,
+    },
+    html,
+    text,
+  };
+};
 
 const assertAdmin = (request) => {
   const email = request.auth?.token?.email?.toLowerCase();
@@ -351,75 +448,82 @@ exports.sendVerificationEmail = onCall(
   }
 );
 
+const getMergedAdminUsers = async () => {
+  const authUsers = [];
+  let nextPageToken;
+  do {
+    const result = await admin.auth().listUsers(1000, nextPageToken);
+    authUsers.push(...result.users);
+    nextPageToken = result.pageToken;
+  } while (nextPageToken);
+
+  const firestoreSnap = await admin.firestore().collection('users').get();
+  const firestoreByUid = new Map();
+  firestoreSnap.forEach((docSnap) => {
+    firestoreByUid.set(docSnap.id, docSnap.data());
+  });
+
+  const mergedUsers = authUsers.map((authUser) => {
+    const profile = firestoreByUid.get(authUser.uid) || {};
+    firestoreByUid.delete(authUser.uid);
+
+    const authCreatedAt = authUser.metadata?.creationTime
+      ? new Date(authUser.metadata.creationTime).getTime()
+      : 0;
+    const authLastLoginAt = authUser.metadata?.lastSignInTime
+      ? new Date(authUser.metadata.lastSignInTime).getTime()
+      : 0;
+
+    return {
+      uid: authUser.uid,
+      name: profile.name || authUser.displayName || authUser.email?.split('@')[0] || 'User',
+      email: authUser.email || profile.email || '',
+      photoFileName: profile.photoFileName || '',
+      photoURL: authUser.photoURL || profile.photoURL || '',
+      createdAt: profile.createdAt || authCreatedAt || Date.now(),
+      credits: profile.credits ?? 7,
+      plan: profile.plan || 'free',
+      lastLoginAt: profile.lastLoginAt || authLastLoginAt || undefined,
+      isDisabled: Boolean(profile.isDisabled || authUser.disabled),
+      emailVerified: Boolean(authUser.emailVerified),
+      manuallyApproved: Boolean(profile.manuallyApproved),
+      approvedAt: profile.approvedAt || undefined,
+      marketingUnsubscribed: Boolean(profile.marketingUnsubscribed),
+      providers: (authUser.providerData || []).map((p) => p.providerId),
+    };
+  });
+
+  // Include any Firestore-only user documents if they exist
+  firestoreByUid.forEach((profile, uid) => {
+    mergedUsers.push({
+      uid,
+      name: profile.name || profile.email?.split('@')[0] || 'User',
+      email: profile.email || '',
+      photoFileName: profile.photoFileName || '',
+      photoURL: profile.photoURL || '',
+      createdAt: profile.createdAt || 0,
+      credits: profile.credits ?? 0,
+      plan: profile.plan || 'free',
+      lastLoginAt: profile.lastLoginAt || undefined,
+      isDisabled: Boolean(profile.isDisabled),
+      emailVerified: Boolean(profile.emailVerified),
+      manuallyApproved: Boolean(profile.manuallyApproved),
+      approvedAt: profile.approvedAt || undefined,
+      marketingUnsubscribed: Boolean(profile.marketingUnsubscribed),
+      providers: [],
+    });
+  });
+
+  mergedUsers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return mergedUsers;
+};
+
 exports.adminListUsers = onCall(async (request) => {
   assertAdmin(request);
 
   try {
-    const authUsers = [];
-    let nextPageToken;
-    do {
-      const result = await admin.auth().listUsers(1000, nextPageToken);
-      authUsers.push(...result.users);
-      nextPageToken = result.pageToken;
-    } while (nextPageToken);
-
-    const firestoreSnap = await admin.firestore().collection('users').get();
-    const firestoreByUid = new Map();
-    firestoreSnap.forEach((docSnap) => {
-      firestoreByUid.set(docSnap.id, docSnap.data());
-    });
-
-    const mergedUsers = authUsers.map((authUser) => {
-      const profile = firestoreByUid.get(authUser.uid) || {};
-      firestoreByUid.delete(authUser.uid);
-
-      const authCreatedAt = authUser.metadata?.creationTime
-        ? new Date(authUser.metadata.creationTime).getTime()
-        : 0;
-      const authLastLoginAt = authUser.metadata?.lastSignInTime
-        ? new Date(authUser.metadata.lastSignInTime).getTime()
-        : 0;
-
-      return {
-        uid: authUser.uid,
-        name: profile.name || authUser.displayName || authUser.email?.split('@')[0] || 'User',
-        email: authUser.email || profile.email || '',
-        photoFileName: profile.photoFileName || '',
-        photoURL: authUser.photoURL || profile.photoURL || '',
-        createdAt: profile.createdAt || authCreatedAt || Date.now(),
-        credits: profile.credits ?? 7,
-        plan: profile.plan || 'free',
-        lastLoginAt: profile.lastLoginAt || authLastLoginAt || undefined,
-        isDisabled: Boolean(profile.isDisabled || authUser.disabled),
-        emailVerified: Boolean(authUser.emailVerified),
-        manuallyApproved: Boolean(profile.manuallyApproved),
-        approvedAt: profile.approvedAt || undefined,
-        providers: (authUser.providerData || []).map((p) => p.providerId),
-      };
-    });
-
-    // Include any Firestore-only user documents if they exist
-    firestoreByUid.forEach((profile, uid) => {
-      mergedUsers.push({
-        uid,
-        name: profile.name || profile.email?.split('@')[0] || 'User',
-        email: profile.email || '',
-        photoFileName: profile.photoFileName || '',
-        photoURL: profile.photoURL || '',
-        createdAt: profile.createdAt || 0,
-        credits: profile.credits ?? 0,
-        plan: profile.plan || 'free',
-        lastLoginAt: profile.lastLoginAt || undefined,
-        isDisabled: Boolean(profile.isDisabled),
-        emailVerified: Boolean(profile.emailVerified),
-        manuallyApproved: Boolean(profile.manuallyApproved),
-        approvedAt: profile.approvedAt || undefined,
-        providers: [],
-      });
-    });
-
-    mergedUsers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    return { users: mergedUsers };
+    const users = await getMergedAdminUsers();
+    return { users };
   } catch (error) {
     logger.error('Error in adminListUsers:', error);
     throw new HttpsError('internal', 'Unable to load users.');
@@ -550,6 +654,221 @@ exports.adminResendVerificationEmail = onCall(
       }
       logger.error('Error in adminResendVerificationEmail:', error);
       throw new HttpsError('internal', error.message || 'Unable to resend verification email.');
+    }
+  }
+);
+
+exports.adminSendBulkEmail = onCall(
+  { secrets: [resendApiKey], timeoutSeconds: 180 },
+  async (request) => {
+    const adminEmail = assertAdmin(request);
+    const { subject, body, audience = 'all' } = request.data || {};
+
+    const cleanSubject = String(subject || '').trim();
+    const cleanBody = String(body || '').trim();
+
+    if (!cleanSubject || !cleanBody) {
+      throw new HttpsError('invalid-argument', 'Subject and message body are required.');
+    }
+
+    const apiKey = resendApiKey.value();
+    if (!apiKey) {
+      throw new HttpsError('failed-precondition', 'RESEND_API_KEY is not configured.');
+    }
+
+    const fromEmail = process.env.RESEND_MARKETING_FROM_EMAIL || DEFAULT_MARKETING_FROM_EMAIL;
+
+    try {
+      if (audience === 'test') {
+        const testUid = request.auth.uid || 'admin-test';
+        const unsubToken = createUnsubscribeToken(testUid, apiKey);
+        const unsubscribeUrl = `${APP_BASE_URL}/?unsubscribe=1&uid=${encodeURIComponent(testUid)}&token=${encodeURIComponent(unsubToken)}`;
+        const emailPayload = buildBulkEmailPayload({
+          to: adminEmail,
+          subject: `[TEST] ${cleanSubject}`,
+          body: cleanBody,
+          displayName: 'Admin',
+          unsubscribeUrl,
+          fromEmail,
+        });
+
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(emailPayload),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          logger.error("Resend test bulk email error:", { status: response.status, payload });
+          throw new HttpsError('internal', payload?.message || `Resend failed with status ${response.status}`);
+        }
+
+        return {
+          success: true,
+          isTest: true,
+          sentCount: 1,
+          failedCount: 0,
+          skippedUnsubscribed: 0,
+          totalTargeted: 1,
+        };
+      }
+
+      const allUsers = await getMergedAdminUsers();
+      let skippedUnsubscribed = 0;
+      const seenEmails = new Set();
+      const recipients = [];
+
+      for (const user of allUsers) {
+        const emailLower = (user.email || '').trim().toLowerCase();
+        if (!emailLower || user.isDisabled) continue;
+
+        const planLower = (user.plan || 'free').trim().toLowerCase();
+        const matchesAudience =
+          audience === 'all' ||
+          (audience === 'verified' && user.emailVerified === true) ||
+          (audience === 'pending' && user.emailVerified === false) ||
+          (audience === 'free' && planLower === 'free') ||
+          (audience === 'paid' && planLower !== 'free');
+
+        if (!matchesAudience) continue;
+
+        if (user.marketingUnsubscribed) {
+          skippedUnsubscribed += 1;
+          continue;
+        }
+
+        if (seenEmails.has(emailLower)) continue;
+        seenEmails.add(emailLower);
+        recipients.push(user);
+      }
+
+      if (recipients.length === 0) {
+        return {
+          success: true,
+          isTest: false,
+          sentCount: 0,
+          failedCount: 0,
+          skippedUnsubscribed,
+          totalTargeted: 0,
+        };
+      }
+
+      let sentCount = 0;
+      let failedCount = 0;
+      const batchErrors = [];
+      const BATCH_SIZE = 100; // Resend Batch API max per request
+
+      for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
+        const chunk = recipients.slice(i, i + BATCH_SIZE);
+        const batchPayloads = chunk.map((recipient) => {
+          const unsubToken = createUnsubscribeToken(recipient.uid, apiKey);
+          const unsubscribeUrl = `${APP_BASE_URL}/?unsubscribe=1&uid=${encodeURIComponent(recipient.uid)}&token=${encodeURIComponent(unsubToken)}`;
+          return buildBulkEmailPayload({
+            to: recipient.email,
+            subject: cleanSubject,
+            body: cleanBody,
+            displayName: recipient.name || recipient.email.split('@')[0],
+            unsubscribeUrl,
+            fromEmail,
+          });
+        });
+
+        const response = await fetch("https://api.resend.com/emails/batch", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(batchPayloads),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          failedCount += chunk.length;
+          const errMsg = payload?.message || `Resend batch failed with status ${response.status}`;
+          batchErrors.push(errMsg);
+          logger.error("Resend batch email error:", { batchStart: i, status: response.status, payload });
+          // Stop if quota/rate limit or domain verification error occurs
+          if (response.status === 403 || response.status === 422 || response.status === 429) {
+            const remaining = recipients.length - (i + chunk.length);
+            if (remaining > 0) failedCount += remaining;
+            break;
+          }
+        } else {
+          sentCount += chunk.length;
+        }
+      }
+
+      await admin.firestore().collection('admin_email_broadcasts').add({
+        subject: cleanSubject,
+        audience,
+        sentCount,
+        failedCount,
+        skippedUnsubscribed,
+        totalTargeted: recipients.length,
+        sentBy: adminEmail,
+        sentAt: admin.firestore.FieldValue.serverTimestamp(),
+        ...(batchErrors.length > 0 ? { errors: batchErrors } : {}),
+      });
+
+      logger.info('Admin bulk email broadcast completed', {
+        audience,
+        sentCount,
+        failedCount,
+        skippedUnsubscribed,
+        sentBy: adminEmail,
+      });
+
+      return {
+        success: failedCount === 0,
+        isTest: false,
+        sentCount,
+        failedCount,
+        skippedUnsubscribed,
+        totalTargeted: recipients.length,
+        errorDetails: batchErrors.length > 0 ? batchErrors[0] : undefined,
+      };
+    } catch (error) {
+      if (error instanceof HttpsError) {
+        throw error;
+      }
+      logger.error('Error in adminSendBulkEmail:', error);
+      throw new HttpsError('internal', error.message || 'Unable to send bulk email.');
+    }
+  }
+);
+
+exports.unsubscribeMarketingEmail = onCall(
+  { secrets: [resendApiKey] },
+  async (request) => {
+    const { uid, token } = request.data || {};
+    if (!uid || !token) {
+      throw new HttpsError('invalid-argument', 'Missing unsubscribe parameters.');
+    }
+
+    const apiKey = resendApiKey.value();
+    if (!apiKey || !verifyUnsubscribeToken(String(uid), String(token), apiKey)) {
+      throw new HttpsError('permission-denied', 'Invalid or expired unsubscribe link.');
+    }
+
+    try {
+      await admin.firestore().collection('users').doc(String(uid)).set(
+        {
+          marketingUnsubscribed: true,
+          unsubscribedAt: Date.now(),
+        },
+        { merge: true }
+      );
+
+      logger.info('User unsubscribed from marketing emails', { uid: String(uid) });
+      return { success: true };
+    } catch (error) {
+      logger.error('Error in unsubscribeMarketingEmail:', error);
+      throw new HttpsError('internal', 'Unable to process unsubscribe request.');
     }
   }
 );
