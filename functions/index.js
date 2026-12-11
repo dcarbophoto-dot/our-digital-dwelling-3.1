@@ -658,6 +658,93 @@ exports.adminResendVerificationEmail = onCall(
   }
 );
 
+exports.adminDeleteUser = onCall(async (request) => {
+  const adminEmail = assertAdmin(request);
+  const targetUid = typeof request.data?.targetUid === 'string' ? request.data.targetUid.trim() : '';
+
+  if (!targetUid) {
+    throw new HttpsError('invalid-argument', 'Missing targetUid.');
+  }
+
+  if (request.auth?.uid && targetUid === request.auth.uid) {
+    throw new HttpsError('failed-precondition', 'You cannot delete your own admin account.');
+  }
+
+  try {
+    let userRecord = null;
+    try {
+      userRecord = await admin.auth().getUser(targetUid);
+    } catch (authLookupErr) {
+      if (authLookupErr?.code !== 'auth/user-not-found') {
+        throw authLookupErr;
+      }
+    }
+
+    const userRef = admin.firestore().collection('users').doc(targetUid);
+    const userSnap = await userRef.get();
+
+    if (!userRecord && !userSnap.exists) {
+      throw new HttpsError('not-found', 'No user account found with that ID.');
+    }
+
+    const targetEmail = (
+      userRecord?.email ||
+      (userSnap.exists ? userSnap.data()?.email : '') ||
+      ''
+    ).trim().toLowerCase();
+
+    if (targetEmail && ADMIN_EMAILS.has(targetEmail)) {
+      throw new HttpsError('permission-denied', 'Admin accounts cannot be deleted from the dashboard.');
+    }
+
+    let deletedAuth = false;
+    if (userRecord) {
+      await admin.auth().deleteUser(targetUid);
+      deletedAuth = true;
+    }
+
+    let deletedFirestore = false;
+    await admin.firestore().recursiveDelete(userRef);
+    deletedFirestore = true;
+
+    let deletedStorage = false;
+    try {
+      const bucket = admin.storage().bucket();
+      await bucket.deleteFiles({ prefix: `user_uploads/${targetUid}/` });
+      deletedStorage = true;
+    } catch (storageErr) {
+      logger.warn('Could not clean up user storage files during adminDeleteUser:', {
+        uid: targetUid,
+        error: storageErr?.message || String(storageErr),
+      });
+    }
+
+    logger.info('Admin permanently deleted user account', {
+      uid: targetUid,
+      email: targetEmail,
+      deletedAuth,
+      deletedFirestore,
+      deletedStorage,
+      deletedBy: adminEmail,
+    });
+
+    return {
+      success: true,
+      uid: targetUid,
+      email: targetEmail,
+      deletedAuth,
+      deletedFirestore,
+      deletedStorage,
+    };
+  } catch (error) {
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+    logger.error('Error in adminDeleteUser:', error);
+    throw new HttpsError('internal', error.message || 'Unable to delete user account.');
+  }
+});
+
 exports.adminSendBulkEmail = onCall(
   { secrets: [resendApiKey], timeoutSeconds: 180 },
   async (request) => {

@@ -75,6 +75,21 @@ export const adminResendVerification = async (targetUid: string): Promise<{ succ
   return data;
 };
 
+export interface AdminDeleteUserResult {
+  success: boolean;
+  uid: string;
+  email: string;
+  deletedAuth: boolean;
+  deletedFirestore: boolean;
+  deletedStorage: boolean;
+}
+
+export const adminDeleteUser = async (targetUid: string): Promise<AdminDeleteUserResult> => {
+  const deleteFn = httpsCallable(functions, 'adminDeleteUser');
+  const { data }: any = await deleteFn({ targetUid });
+  return data as AdminDeleteUserResult;
+};
+
 export type BulkEmailAudience = 'all' | 'verified' | 'free' | 'paid' | 'pending' | 'test';
 
 export interface BulkEmailResult {

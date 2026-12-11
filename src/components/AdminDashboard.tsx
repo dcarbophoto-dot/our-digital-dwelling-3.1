@@ -5,11 +5,13 @@ import {
   adminListUsers,
   adminApproveUser,
   adminResendVerification,
+  adminDeleteUser,
   adminUpdateCredits,
   adminSendBulkEmail,
   BulkEmailAudience,
   BulkEmailResult,
 } from '../../services/dbService';
+import { auth } from '../../services/firebase';
 
 interface AdminDashboardProps {
   onBack: () => void;
@@ -27,6 +29,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [approvingUid, setApprovingUid] = useState<string | null>(null);
   const [resendingUid, setResendingUid] = useState<string | null>(null);
+  const [userToDelete, setUserToDelete] = useState<UserProfile | null>(null);
+  const [deletingUid, setDeletingUid] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [manualEmailInput, setManualEmailInput] = useState('');
   const [showManualApproveBox, setShowManualApproveBox] = useState(false);
   const [isApprovingByEmail, setIsApprovingByEmail] = useState(false);
@@ -129,6 +134,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
       setError(err?.message || `Failed to resend verification email to ${user.email}.`);
     } finally {
       setResendingUid(null);
+    }
+  };
+
+  const currentAdminUid = auth.currentUser?.uid;
+  const currentAdminEmail = auth.currentUser?.email?.toLowerCase();
+
+  const isCurrentAdminUser = (user: UserProfile) =>
+    Boolean(
+      (currentAdminUid && user.uid === currentAdminUid) ||
+        (currentAdminEmail && user.email?.trim().toLowerCase() === currentAdminEmail)
+    );
+
+  const handleRequestDeleteUser = (user: UserProfile) => {
+    if (!user.uid || isCurrentAdminUser(user)) return;
+    setDeleteError('');
+    setUserToDelete(user);
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!userToDelete?.uid) return;
+    const target = userToDelete;
+    setDeletingUid(target.uid);
+    setDeleteError('');
+    setError('');
+    setNotice('');
+    try {
+      await adminDeleteUser(target.uid);
+      setUsers(prev => prev.filter(u => u.uid !== target.uid));
+      setUserToDelete(null);
+      setNotice(`Permanently deleted account for ${target.email || target.name}.`);
+    } catch (err: any) {
+      console.error('Failed to delete user account:', err);
+      setDeleteError(
+        err?.message ||
+          `Failed to delete ${target.email || target.name}. Make sure the latest Firebase Cloud Functions are deployed.`
+      );
+    } finally {
+      setDeletingUid(null);
     }
   };
 
@@ -517,6 +560,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                       {sortField === 'lastLoginAt' && (sortDirection === 'asc' ? '↑' : '↓')}
                     </div>
                   </th>
+                  <th scope="col" className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -624,6 +670,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      {isCurrentAdminUser(user) ? (
+                        <span
+                          className="px-2 py-1 inline-flex text-[11px] font-semibold rounded-md bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800"
+                          title="You cannot delete your own admin account"
+                        >
+                          Admin
+                        </span>
+                      ) : user.uid ? (
+                        <button
+                          onClick={() => handleRequestDeleteUser(user)}
+                          disabled={deletingUid === user.uid}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 text-red-600 dark:text-red-400 rounded-md text-xs font-semibold transition-colors border border-red-200 dark:border-red-800/70"
+                          title={`Delete ${user.email || user.name}`}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M3 6h18" />
+                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                            <line x1="10" x2="10" y1="11" y2="17" />
+                            <line x1="14" x2="14" y1="11" y2="17" />
+                          </svg>
+                          {deletingUid === user.uid ? 'Deleting...' : 'Delete'}
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -793,6 +865,86 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {userToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-red-200 dark:border-red-900/70 w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 6h18" />
+                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                  </svg>
+                </div>
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">Delete Account</h2>
+              </div>
+              <button
+                onClick={() => !deletingUid && setUserToDelete(null)}
+                disabled={Boolean(deletingUid)}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold px-2 disabled:opacity-50"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-gray-700 dark:text-gray-300">
+                Are you sure you want to permanently delete this account? This action cannot be undone.
+              </p>
+
+              <div className="p-3.5 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 space-y-1 text-sm">
+                <div className="font-semibold text-gray-900 dark:text-white">{userToDelete.name || 'Unknown Name'}</div>
+                <div className="text-gray-600 dark:text-gray-400 break-all">{userToDelete.email || 'No email'}</div>
+                <div className="pt-1 flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
+                  <span>Plan: <strong className="text-gray-800 dark:text-gray-200">{userToDelete.plan || 'free'}</strong></span>
+                  <span>•</span>
+                  <span>Credits: <strong className="text-gray-800 dark:text-gray-200">{userToDelete.credits ?? 0}</strong></span>
+                </div>
+              </div>
+
+              {(userToDelete.plan || '').trim().toLowerCase() !== 'free' && (
+                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
+                  This user is on a paid plan (<strong>{userToDelete.plan}</strong>). Make sure any active Stripe subscription is cancelled if needed.
+                </div>
+              )}
+
+              <ul className="text-xs text-gray-500 dark:text-gray-400 list-disc pl-5 space-y-1">
+                <li>Removes their Firebase Authentication login</li>
+                <li>Deletes their Firestore user profile, projects, and file history</li>
+                <li>Deletes their uploaded images from Firebase Storage</li>
+              </ul>
+
+              {deleteError && (
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
+                  {deleteError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={() => setUserToDelete(null)}
+                  disabled={Boolean(deletingUid)}
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteUser}
+                  disabled={Boolean(deletingUid)}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors shadow-sm"
+                >
+                  {deletingUid ? 'Deleting...' : 'Delete Permanently'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
