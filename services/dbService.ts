@@ -6,14 +6,20 @@ import { deleteFileFromStorage } from "./storageService";
 const USERS_COLLECTION = "users";
 
 export interface UserProfile {
+  uid?: string;
   name: string;
   email: string;
   photoFileName: string;
+  photoURL?: string;
   createdAt: number;
   credits: number;
   plan: string;
   lastLoginAt?: number;
   isDisabled?: boolean;
+  emailVerified?: boolean;
+  manuallyApproved?: boolean;
+  approvedAt?: number;
+  providers?: string[];
 }
 
 export interface FileRecord {
@@ -50,10 +56,35 @@ export const adminUpdateCredits = async (targetUid: string, credits: number, pla
   }
 };
 
+export const adminListUsers = async (): Promise<UserProfile[]> => {
+  const listFn = httpsCallable(functions, 'adminListUsers');
+  const { data }: any = await listFn({});
+  return (data?.users || []) as UserProfile[];
+};
+
+export const adminApproveUser = async (params: { targetUid?: string; email?: string }): Promise<{ success: boolean; uid: string; email: string }> => {
+  const approveFn = httpsCallable(functions, 'adminApproveUser');
+  const { data }: any = await approveFn(params);
+  return data;
+};
+
+export const adminResendVerification = async (targetUid: string): Promise<{ success: boolean; alreadyVerified?: boolean }> => {
+  const resendFn = httpsCallable(functions, 'adminResendVerificationEmail');
+  const { data }: any = await resendFn({ targetUid });
+  return data;
+};
+
 /**
  * Ensures a user document exists in Firestore. 
  */
-export const ensureUserProfile = async (uid: string, email: string | null, displayName: string | null, creationTime?: string, lastSignInTime?: string): Promise<UserProfile> => {
+export const ensureUserProfile = async (
+  uid: string,
+  email: string | null,
+  displayName: string | null,
+  creationTime?: string,
+  lastSignInTime?: string,
+  emailVerified?: boolean
+): Promise<UserProfile> => {
   const docRef = doc(db, USERS_COLLECTION, uid);
   const docSnap = await getDoc(docRef);
   
@@ -65,24 +96,24 @@ export const ensureUserProfile = async (uid: string, email: string | null, displ
       createdAt: creationTime ? new Date(creationTime).getTime() : Date.now(),
       credits: 7, // Default for free plan
       plan: "free",
-      lastLoginAt: lastSignInTime ? new Date(lastSignInTime).getTime() : Date.now()
+      lastLoginAt: lastSignInTime ? new Date(lastSignInTime).getTime() : Date.now(),
+      ...(emailVerified !== undefined ? { emailVerified } : {})
     };
     await setDoc(docRef, data);
     return data;
   } else {
     const existingData = docSnap.data();
-    if (existingData.plan === undefined || existingData.credits === undefined || existingData.lastLoginAt === undefined) {
-      const updates: Partial<UserProfile> = {};
-      if (existingData.plan === undefined) updates.plan = "free";
-      if (existingData.credits === undefined) updates.credits = 7;
-      updates.lastLoginAt = Date.now();
-      await updateDoc(docRef, updates);
-      return { ...existingData, ...updates } as UserProfile;
+    const updates: Partial<UserProfile> = {
+      lastLoginAt: Date.now()
+    };
+    if (existingData.plan === undefined) updates.plan = "free";
+    if (existingData.credits === undefined) updates.credits = 7;
+    if (emailVerified !== undefined && existingData.emailVerified !== emailVerified) {
+      updates.emailVerified = emailVerified;
     }
-    // Just update login time on regular fetching using actual time
-    await updateDoc(docRef, { lastLoginAt: Date.now() });
+    await updateDoc(docRef, updates);
+    return { ...existingData, ...updates } as UserProfile;
   }
-  return docSnap.data() as UserProfile;
 };
 
 export const createProject = async (uid: string, name: string): Promise<string> => {

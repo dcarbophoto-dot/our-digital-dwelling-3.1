@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
+  applyActionCode,
   signOut, 
   onAuthStateChanged,
   GoogleAuthProvider,
@@ -10,10 +11,33 @@ import {
   deleteUser,
   type User
 } from "firebase/auth";
-import { auth } from "./firebase";
+import { httpsCallable } from "firebase/functions";
+import { auth, functions } from "./firebase";
 import { ensureUserProfile } from "./dbService";
 
 const googleProvider = new GoogleAuthProvider();
+const ACTION_CODE_SETTINGS = {
+  url: "https://ourdigitaldwelling.com",
+};
+
+/**
+ * Sends a branded, on-domain verification email via the Resend Cloud Function.
+ * Falls back to Firebase's built-in mailer if the custom function is unavailable.
+ */
+const triggerVerificationEmail = async (user: User) => {
+  try {
+    const sendFn = httpsCallable(functions, "sendVerificationEmail");
+    const { data }: any = await sendFn({});
+    return data;
+  } catch (error: any) {
+    if (error?.code === "functions/resource-exhausted") {
+      throw new Error(error.message || "Please wait a moment before requesting another verification email.");
+    }
+    console.warn("Custom Resend verification email failed, falling back to Firebase default:", error);
+    await sendEmailVerification(user, ACTION_CODE_SETTINGS);
+    return { success: true, fallback: true };
+  }
+};
 
 /**
  * Handles Google authentication and ensures a user profile exists in Firestore.
@@ -27,7 +51,8 @@ export const loginWithGoogle = async () => {
       result.user.email, 
       result.user.displayName, 
       result.user.metadata.creationTime, 
-      result.user.metadata.lastSignInTime
+      result.user.metadata.lastSignInTime,
+      result.user.emailVerified
     );
     return result.user;
   } catch (error: any) {
@@ -47,7 +72,8 @@ export const login = async (email: string, pass: string) => {
       userCredential.user.email, 
       userCredential.user.displayName,
       userCredential.user.metadata.creationTime,
-      userCredential.user.metadata.lastSignInTime
+      userCredential.user.metadata.lastSignInTime,
+      userCredential.user.emailVerified
     );
     return userCredential.user;
   } catch (error: any) {
@@ -70,12 +96,16 @@ export const register = async (email: string, pass: string) => {
       userCredential.user.email, 
       null,
       userCredential.user.metadata.creationTime,
-      userCredential.user.metadata.lastSignInTime
+      userCredential.user.metadata.lastSignInTime,
+      false
     );
-    // Send verification email
-    await sendEmailVerification(userCredential.user);
-    // Sign out immediately so they aren't logged in unverified
-    await signOut(auth);
+    // Send branded verification email from ourdigitaldwelling.com
+    try {
+      await triggerVerificationEmail(userCredential.user);
+    } finally {
+      // Sign out immediately so they aren't logged in unverified
+      await signOut(auth);
+    }
     return userCredential.user;
   } catch (error: any) {
     throw error;
@@ -88,13 +118,27 @@ export const register = async (email: string, pass: string) => {
 export const resendVerificationEmail = async (email: string, pass: string) => {
   try {
     const userCredential = await signInWithEmailAndPassword(auth, email, pass);
-    if (!userCredential.user.emailVerified) {
-      await sendEmailVerification(userCredential.user);
+    try {
+      if (userCredential.user.emailVerified) {
+        return { alreadyVerified: true };
+      }
+      const res = await triggerVerificationEmail(userCredential.user);
+      return { alreadyVerified: Boolean(res?.alreadyVerified) };
+    } finally {
+      await signOut(auth);
     }
-    await signOut(auth);
-    return true;
   } catch (error: any) {
     throw error;
+  }
+};
+
+/**
+ * Applies an on-domain email verification action code (`?mode=verifyEmail&oobCode=...`).
+ */
+export const verifyEmailWithCode = async (oobCode: string) => {
+  await applyActionCode(auth, oobCode);
+  if (auth.currentUser) {
+    await auth.currentUser.reload();
   }
 };
 
@@ -103,7 +147,7 @@ export const resendVerificationEmail = async (email: string, pass: string) => {
  */
 export const resetPassword = async (email: string) => {
   try {
-    await sendPasswordResetEmail(auth, email);
+    await sendPasswordResetEmail(auth, email, ACTION_CODE_SETTINGS);
   } catch (error: any) {
     if (error.code === 'auth/user-not-found') {
       throw new Error("No account found with this email address.");

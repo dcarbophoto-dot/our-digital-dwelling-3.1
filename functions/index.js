@@ -36,6 +36,134 @@ const { defineSecret } = require("firebase-functions/params");
 const { GoogleGenAI } = require("@google/genai");
 
 const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const resendApiKey = defineSecret("RESEND_API_KEY");
+
+const APP_BASE_URL = "https://ourdigitaldwelling.com";
+const SUPPORT_EMAIL = "support@ourdigitaldwelling.com";
+const DEFAULT_FROM_EMAIL = "Our Digital Dwelling <noreply@ourdigitaldwelling.com>";
+const ADMIN_EMAILS = new Set(["dcarbophoto@gmail.com"]);
+const VERIFICATION_COOLDOWN_MS = 45 * 1000;
+
+const assertAdmin = (request) => {
+  const email = request.auth?.token?.email?.toLowerCase();
+  if (!email || !ADMIN_EMAILS.has(email)) {
+    throw new HttpsError('permission-denied', 'Only the admin can use this function.');
+  }
+  return email;
+};
+
+const escapeHtml = (str = "") =>
+  String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const buildOnDomainVerificationLink = async (email) => {
+  const firebaseLink = await admin.auth().generateEmailVerificationLink(email, {
+    url: APP_BASE_URL,
+  });
+
+  try {
+    const parsed = new URL(firebaseLink);
+    const oobCode = parsed.searchParams.get("oobCode");
+    if (oobCode) {
+      return `${APP_BASE_URL}/?mode=verifyEmail&oobCode=${encodeURIComponent(oobCode)}`;
+    }
+  } catch (err) {
+    logger.warn("Unable to parse Firebase verification link, using fallback:", err);
+  }
+
+  return firebaseLink;
+};
+
+const sendVerificationEmailViaResend = async ({ to, verificationUrl, displayName }) => {
+  const apiKey = resendApiKey.value();
+  if (!apiKey) {
+    throw new Error("RESEND_API_KEY secret is not configured.");
+  }
+
+  const fromEmail = process.env.RESEND_FROM_EMAIL || DEFAULT_FROM_EMAIL;
+  const greetingName = displayName ? escapeHtml(displayName) : "there";
+  const safeUrl = escapeHtml(verificationUrl);
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify your email — Our Digital Dwelling</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;border:1px solid #e2e8f0;overflow:hidden;">
+          <tr>
+            <td style="padding:32px 32px 24px 32px;">
+              <p style="margin:0 0 8px 0;font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#4f46e5;">Our Digital Dwelling</p>
+              <h1 style="margin:0 0 16px 0;font-size:24px;line-height:1.3;font-weight:700;color:#0f172a;">Verify your email address</h1>
+              <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#334155;">Hi ${greetingName},</p>
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.6;color:#334155;">Thanks for creating an account with Our Digital Dwelling. Please confirm your email address so you can sign in and start staging your property photos.</p>
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px 0;">
+                <tr>
+                  <td style="border-radius:10px;background-color:#4f46e5;">
+                    <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">Verify Email Address</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 8px 0;font-size:13px;line-height:1.6;color:#64748b;">If the button above does not work, copy and paste this link into your browser:</p>
+              <p style="margin:0 0 24px 0;font-size:12px;line-height:1.5;word-break:break-all;color:#4f46e5;"><a href="${safeUrl}" style="color:#4f46e5;text-decoration:underline;">${safeUrl}</a></p>
+              <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0;" />
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#64748b;">If you did not sign up for Our Digital Dwelling, you can safely ignore this email. Need help? Reply to this email or contact <a href="mailto:${SUPPORT_EMAIL}" style="color:#4f46e5;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `Hi ${displayName || "there"},`,
+    "",
+    "Thanks for creating an account with Our Digital Dwelling.",
+    "Please verify your email address by visiting the link below:",
+    "",
+    verificationUrl,
+    "",
+    `If you need help or did not create this account, contact us at ${SUPPORT_EMAIL}.`,
+    "",
+    "— Our Digital Dwelling",
+    APP_BASE_URL,
+  ].join("\n");
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [to],
+      reply_to: SUPPORT_EMAIL,
+      subject: "Verify your email address — Our Digital Dwelling",
+      html,
+      text,
+    }),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    logger.error("Resend API error:", { status: response.status, payload });
+    throw new Error(payload?.message || `Resend request failed with status ${response.status}`);
+  }
+
+  return payload;
+};
 
 const extractInlineImage = (dataUrlOrBase64) => {
   if (typeof dataUrlOrBase64 !== 'string') return null;
@@ -143,11 +271,7 @@ const admin = require('firebase-admin');
 admin.initializeApp();
 
 exports.adminUpdateCredits = onCall(async (request) => {
-  const email = request.auth?.token?.email;
-  
-  if (!email || email !== "dcarbophoto@gmail.com") {
-    throw new HttpsError('permission-denied', 'Only the admin can use this function.');
-  }
+  assertAdmin(request);
   
   const { targetUid, credits, plan } = request.data;
   if (!targetUid || credits === undefined || !plan) {
@@ -162,6 +286,273 @@ exports.adminUpdateCredits = onCall(async (request) => {
     throw new HttpsError('internal', 'Unable to update user credits.');
   }
 });
+
+exports.sendVerificationEmail = onCall(
+  { secrets: [resendApiKey] },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError('unauthenticated', 'You must be signed in to request a verification email.');
+    }
+
+    const uid = request.auth.uid;
+
+    try {
+      const userRecord = await admin.auth().getUser(uid);
+      if (!userRecord.email) {
+        throw new HttpsError('invalid-argument', 'No email address is associated with this account.');
+      }
+
+      if (userRecord.emailVerified) {
+        return { success: true, alreadyVerified: true };
+      }
+
+      const userRef = admin.firestore().collection('users').doc(uid);
+      const userSnap = await userRef.get();
+      const lastSentAt = userSnap.exists ? userSnap.data()?.lastVerificationEmailSentAt : 0;
+      const now = Date.now();
+
+      if (lastSentAt && now - lastSentAt < VERIFICATION_COOLDOWN_MS) {
+        const waitSeconds = Math.ceil((VERIFICATION_COOLDOWN_MS - (now - lastSentAt)) / 1000);
+        throw new HttpsError(
+          'resource-exhausted',
+          `Please wait ${waitSeconds} seconds before requesting another verification email.`
+        );
+      }
+
+      const verificationUrl = await buildOnDomainVerificationLink(userRecord.email);
+      const displayName =
+        (userSnap.exists && userSnap.data()?.name) ||
+        userRecord.displayName ||
+        userRecord.email.split('@')[0];
+
+      await sendVerificationEmailViaResend({
+        to: userRecord.email,
+        verificationUrl,
+        displayName,
+      });
+
+      await userRef.set(
+        {
+          lastVerificationEmailSentAt: now,
+          emailVerified: false,
+        },
+        { merge: true }
+      );
+
+      logger.info('Sent custom verification email via Resend', { uid, email: userRecord.email });
+      return { success: true, alreadyVerified: false };
+    } catch (error) {
+      if (error instanceof HttpsError) {
+        throw error;
+      }
+      logger.error('Error in sendVerificationEmail:', error);
+      throw new HttpsError('internal', error.message || 'Unable to send verification email.');
+    }
+  }
+);
+
+exports.adminListUsers = onCall(async (request) => {
+  assertAdmin(request);
+
+  try {
+    const authUsers = [];
+    let nextPageToken;
+    do {
+      const result = await admin.auth().listUsers(1000, nextPageToken);
+      authUsers.push(...result.users);
+      nextPageToken = result.pageToken;
+    } while (nextPageToken);
+
+    const firestoreSnap = await admin.firestore().collection('users').get();
+    const firestoreByUid = new Map();
+    firestoreSnap.forEach((docSnap) => {
+      firestoreByUid.set(docSnap.id, docSnap.data());
+    });
+
+    const mergedUsers = authUsers.map((authUser) => {
+      const profile = firestoreByUid.get(authUser.uid) || {};
+      firestoreByUid.delete(authUser.uid);
+
+      const authCreatedAt = authUser.metadata?.creationTime
+        ? new Date(authUser.metadata.creationTime).getTime()
+        : 0;
+      const authLastLoginAt = authUser.metadata?.lastSignInTime
+        ? new Date(authUser.metadata.lastSignInTime).getTime()
+        : 0;
+
+      return {
+        uid: authUser.uid,
+        name: profile.name || authUser.displayName || authUser.email?.split('@')[0] || 'User',
+        email: authUser.email || profile.email || '',
+        photoFileName: profile.photoFileName || '',
+        photoURL: authUser.photoURL || profile.photoURL || '',
+        createdAt: profile.createdAt || authCreatedAt || Date.now(),
+        credits: profile.credits ?? 7,
+        plan: profile.plan || 'free',
+        lastLoginAt: profile.lastLoginAt || authLastLoginAt || undefined,
+        isDisabled: Boolean(profile.isDisabled || authUser.disabled),
+        emailVerified: Boolean(authUser.emailVerified),
+        manuallyApproved: Boolean(profile.manuallyApproved),
+        approvedAt: profile.approvedAt || undefined,
+        providers: (authUser.providerData || []).map((p) => p.providerId),
+      };
+    });
+
+    // Include any Firestore-only user documents if they exist
+    firestoreByUid.forEach((profile, uid) => {
+      mergedUsers.push({
+        uid,
+        name: profile.name || profile.email?.split('@')[0] || 'User',
+        email: profile.email || '',
+        photoFileName: profile.photoFileName || '',
+        photoURL: profile.photoURL || '',
+        createdAt: profile.createdAt || 0,
+        credits: profile.credits ?? 0,
+        plan: profile.plan || 'free',
+        lastLoginAt: profile.lastLoginAt || undefined,
+        isDisabled: Boolean(profile.isDisabled),
+        emailVerified: Boolean(profile.emailVerified),
+        manuallyApproved: Boolean(profile.manuallyApproved),
+        approvedAt: profile.approvedAt || undefined,
+        providers: [],
+      });
+    });
+
+    mergedUsers.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return { users: mergedUsers };
+  } catch (error) {
+    logger.error('Error in adminListUsers:', error);
+    throw new HttpsError('internal', 'Unable to load users.');
+  }
+});
+
+exports.adminApproveUser = onCall(async (request) => {
+  const adminEmail = assertAdmin(request);
+  const { targetUid, email } = request.data || {};
+
+  if (!targetUid && !email) {
+    throw new HttpsError('invalid-argument', 'Provide either targetUid or email.');
+  }
+
+  try {
+    let userRecord;
+    if (targetUid) {
+      userRecord = await admin.auth().getUser(targetUid);
+    } else {
+      userRecord = await admin.auth().getUserByEmail(String(email).trim());
+    }
+
+    const updatedUser = await admin.auth().updateUser(userRecord.uid, {
+      emailVerified: true,
+    });
+
+    const userRef = admin.firestore().collection('users').doc(updatedUser.uid);
+    const userSnap = await userRef.get();
+    const now = Date.now();
+
+    if (userSnap.exists) {
+      await userRef.update({
+        emailVerified: true,
+        manuallyApproved: true,
+        approvedAt: now,
+        approvedBy: adminEmail,
+      });
+    } else {
+      await userRef.set({
+        name: updatedUser.displayName || updatedUser.email?.split('@')[0] || 'User',
+        email: updatedUser.email || '',
+        photoFileName: '',
+        createdAt: updatedUser.metadata?.creationTime
+          ? new Date(updatedUser.metadata.creationTime).getTime()
+          : now,
+        credits: 7,
+        plan: 'free',
+        emailVerified: true,
+        manuallyApproved: true,
+        approvedAt: now,
+        approvedBy: adminEmail,
+      });
+    }
+
+    logger.info('Admin manually approved user email verification', {
+      uid: updatedUser.uid,
+      email: updatedUser.email,
+      approvedBy: adminEmail,
+    });
+
+    return {
+      success: true,
+      uid: updatedUser.uid,
+      email: updatedUser.email || '',
+      emailVerified: true,
+    };
+  } catch (error) {
+    if (error?.code === 'auth/user-not-found') {
+      throw new HttpsError('not-found', 'No user account found with that email or ID.');
+    }
+    logger.error('Error in adminApproveUser:', error);
+    throw new HttpsError('internal', error.message || 'Unable to manually approve user.');
+  }
+});
+
+exports.adminResendVerificationEmail = onCall(
+  { secrets: [resendApiKey] },
+  async (request) => {
+    const adminEmail = assertAdmin(request);
+    const { targetUid } = request.data || {};
+
+    if (!targetUid) {
+      throw new HttpsError('invalid-argument', 'Missing targetUid.');
+    }
+
+    try {
+      const userRecord = await admin.auth().getUser(targetUid);
+      if (!userRecord.email) {
+        throw new HttpsError('invalid-argument', 'User does not have an email address.');
+      }
+
+      if (userRecord.emailVerified) {
+        return { success: true, alreadyVerified: true };
+      }
+
+      const userRef = admin.firestore().collection('users').doc(targetUid);
+      const userSnap = await userRef.get();
+      const displayName =
+        (userSnap.exists && userSnap.data()?.name) ||
+        userRecord.displayName ||
+        userRecord.email.split('@')[0];
+
+      const verificationUrl = await buildOnDomainVerificationLink(userRecord.email);
+      await sendVerificationEmailViaResend({
+        to: userRecord.email,
+        verificationUrl,
+        displayName,
+      });
+
+      await userRef.set(
+        {
+          lastVerificationEmailSentAt: Date.now(),
+          emailVerified: false,
+        },
+        { merge: true }
+      );
+
+      logger.info('Admin resent verification email via Resend', {
+        uid: targetUid,
+        email: userRecord.email,
+        triggeredBy: adminEmail,
+      });
+
+      return { success: true, alreadyVerified: false };
+    } catch (error) {
+      if (error instanceof HttpsError) {
+        throw error;
+      }
+      logger.error('Error in adminResendVerificationEmail:', error);
+      throw new HttpsError('internal', error.message || 'Unable to resend verification email.');
+    }
+  }
+);
 
 const functions = require("firebase-functions/v1");
 

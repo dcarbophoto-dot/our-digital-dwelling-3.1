@@ -3,7 +3,7 @@ import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { INTERIOR_STYLES, OUTDOOR_STYLES, ROOM_TYPES, ALL_STYLES, INTERIOR_ROOM_TYPES, EXTERIOR_SCENE_TYPES } from './constants';
 import { StagingStyle, StagedItem, RoomType, HistoryItem, StyleCategory } from './types';
 import { stageRoom, upscaleExteriorNative4K } from './services/geminiService';
-import { subscribeToAuth, login, register, logout, resetPassword, loginWithGoogle, deleteUserAccount, resendVerificationEmail } from './services/authService';
+import { subscribeToAuth, login, register, logout, resetPassword, loginWithGoogle, deleteUserAccount, resendVerificationEmail, verifyEmailWithCode } from './services/authService';
 import { getUserProfile, updateUserProfile, deleteUserProfile, UserProfile, saveFileRecord, getUserFiles, FileRecord, deductCredit, createStripeCheckout, createProject, getUserProjects, ProjectRecord, setupStripeSync, createPortalLink, deleteProject, updateLastLogin } from './services/dbService';
 import { resizeAndFormatImage } from './src/utils/imageExportUtils';
 import { upscaleImage } from './services/upscaleService';
@@ -41,6 +41,8 @@ const App: React.FC = () => {
   const [verificationEmail, setVerificationEmail] = useState('');
   const [isResending, setIsResending] = useState(false);
   const [resendStatus, setResendStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [emailVerifyState, setEmailVerifyState] = useState<'idle' | 'verifying' | 'success' | 'error'>('idle');
+  const [emailVerifyError, setEmailVerifyError] = useState('');
   const [showTerms, setShowTerms] = useState(false);
   const [showRefundPolicy, setShowRefundPolicy] = useState(false);
   const [showContactUs, setShowContactUs] = useState(false);
@@ -275,10 +277,33 @@ const App: React.FC = () => {
 
 
 
-  // Handle Stripe Redirection Check via Query Params
+  // Handle Stripe Redirection & On-Domain Email Verification via Query Params
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const statusParam = params.get('payment_status');
+    const modeParam = params.get('mode');
+    const oobCode = params.get('oobCode');
+
+    if (modeParam === 'verifyEmail' && oobCode) {
+      setEmailVerifyState('verifying');
+      setEmailVerifyError('');
+      window.history.replaceState({}, '', '/');
+
+      verifyEmailWithCode(oobCode)
+        .then(() => {
+          setEmailVerifyState('success');
+        })
+        .catch((err: any) => {
+          console.error('Email verification failed:', err);
+          setEmailVerifyState('error');
+          if (err?.code === 'auth/expired-action-code') {
+            setEmailVerifyError('This verification link has expired. Please sign in to resend a fresh confirmation email, or contact support@ourdigitaldwelling.com for manual approval.');
+          } else {
+            setEmailVerifyError('This verification link has already been used or is no longer valid. Try signing in — if your account was already verified, you will be able to log right in.');
+          }
+        });
+      return;
+    }
 
     if (statusParam === 'success') {
       setPaymentStatus('success');
@@ -455,8 +480,15 @@ const App: React.FC = () => {
   const handleResend = async () => {
     setIsResending(true);
     setResendStatus('idle');
+    setAuthError('');
     try {
-      await resendVerificationEmail(email, password);
+      const result = await resendVerificationEmail(email, password);
+      if (result?.alreadyVerified) {
+        setShowVerificationScreen(false);
+        setIsLoginView(true);
+        setShowAuth(true);
+        return;
+      }
       setResendStatus('success');
     } catch (err: any) {
       setResendStatus('error');
@@ -1623,6 +1655,75 @@ const App: React.FC = () => {
     );
   }
 
+  // On-Domain Email Verification Link Handler Screen
+  if (emailVerifyState !== 'idle') {
+    return (
+      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-white text-center">
+        <div className="max-w-md w-full bg-white/70 backdrop-blur-md dark:bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl relative z-10 border border-white/30 dark:border-slate-800">
+          {emailVerifyState === 'verifying' && (
+            <>
+              <div className="bg-indigo-600 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-indigo-600/20 animate-pulse">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Verifying Email...</h1>
+              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">Just a moment while we confirm your email address.</p>
+            </>
+          )}
+
+          {emailVerifyState === 'success' && (
+            <>
+              <div className="bg-emerald-500 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Email Verified!</h1>
+              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-8">Your email address has been confirmed. You can now sign in and start using Our Digital Dwelling.</p>
+              <button
+                onClick={() => {
+                  setEmailVerifyState('idle');
+                  setShowVerificationScreen(false);
+                  setIsLoginView(true);
+                  setShowAuth(true);
+                }}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl transition-colors"
+              >
+                Sign In Now
+              </button>
+            </>
+          )}
+
+          {emailVerifyState === 'error' && (
+            <>
+              <div className="bg-amber-500 w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-amber-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Verification Link Issue</h1>
+              <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-8">{emailVerifyError}</p>
+              <div className="space-y-3">
+                <button
+                  onClick={() => {
+                    setEmailVerifyState('idle');
+                    setShowVerificationScreen(false);
+                    setIsLoginView(true);
+                    setShowAuth(true);
+                  }}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl transition-colors"
+                >
+                  Go to Sign In
+                </button>
+                <a
+                  href="mailto:support@ourdigitaldwelling.com?subject=Manual%20Account%20Verification%20Request"
+                  className="block w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                >
+                  Contact Support for Manual Approval
+                </a>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   // ... (Login/Auth views) ...
   if (!user && !showAuth && !showVerificationScreen && !showResetSuccess) {
     return (
@@ -1858,12 +1959,13 @@ const App: React.FC = () => {
             <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
           </div>
           <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white mb-4">Verify Your Email</h1>
-          <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4">Sent to <span className="font-bold text-indigo-600 dark:text-indigo-400">{verificationEmail}</span>.</p>
-          <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed mb-8">If you dont receive a confirmation email, check your spam or trash folders</p>
+          <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4">We sent a confirmation link to <span className="font-bold text-indigo-600 dark:text-indigo-400">{verificationEmail}</span>.</p>
+          <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed mb-6">If you don't see it within a minute, please check your spam or junk folder, or contact <a href={`mailto:support@ourdigitaldwelling.com?subject=Manual%20Verification%20Request&body=Please%20manually%20approve%20my%20account:%20${encodeURIComponent(verificationEmail)}`} className="text-indigo-600 dark:text-indigo-400 font-bold underline">support@ourdigitaldwelling.com</a> and we can manually approve your account right away.</p>
           <div className="space-y-3">
-            <button onClick={() => { setShowVerificationScreen(false); setIsLoginView(true); setShowAuth(true); }} className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl">Back to Login</button>
-            <button onClick={handleResend} disabled={isResending} className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-3 rounded-2xl">{isResending ? 'Sending...' : 'Resend Email'}</button>
-            {resendStatus === 'success' && <p className="text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase">Sent!</p>}
+            <button onClick={() => { setShowVerificationScreen(false); setIsLoginView(true); setShowAuth(true); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-2xl transition-colors">Back to Login</button>
+            <button onClick={handleResend} disabled={isResending} className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50">{isResending ? 'Sending...' : 'Resend Email'}</button>
+            {resendStatus === 'success' && <p className="text-emerald-600 dark:text-emerald-400 text-xs font-bold">Confirmation email resent! Check your inbox.</p>}
+            {resendStatus === 'error' && authError && <p className="text-red-500 dark:text-red-400 text-xs font-bold">{authError}</p>}
           </div>
         </div>
       </div>
