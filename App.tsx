@@ -2,11 +2,10 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { INTERIOR_STYLES, OUTDOOR_STYLES, ROOM_TYPES, ALL_STYLES, INTERIOR_ROOM_TYPES, EXTERIOR_SCENE_TYPES } from './constants';
 import { StagingStyle, StagedItem, RoomType, HistoryItem, StyleCategory } from './types';
-import { stageRoom, upscaleExteriorNative4K } from './services/geminiService';
+import { stageRoom, upscaleNative4K } from './services/geminiService';
 import { subscribeToAuth, login, register, logout, resetPassword, loginWithGoogle, deleteUserAccount, resendVerificationEmail, verifyEmailWithCode } from './services/authService';
 import { getUserProfile, updateUserProfile, deleteUserProfile, UserProfile, saveFileRecord, getUserFiles, FileRecord, deductCredit, createStripeCheckout, createProject, getUserProjects, ProjectRecord, setupStripeSync, createPortalLink, deleteProject, updateLastLogin, unsubscribeMarketingEmail } from './services/dbService';
 import { resizeAndFormatImage } from './src/utils/imageExportUtils';
-import { upscaleImage } from './services/upscaleService';
 import { uploadBase64ToStorage } from './services/storageService';
 import landingTwilight from './src/assets/landing-twilight.jpg';
 import interiorStagingImg from './src/assets/interior-staging.png';
@@ -1244,15 +1243,11 @@ const App: React.FC = () => {
         
         if (downloadResolution === '4K') {
            const isExterior = item.styleCategory === 'outdoor' || styleDef?.category === 'outdoor';
-           if (isExterior) {
-             preProcessedUrl = await upscaleExteriorNative4K(
-               url,
-               url !== item.original ? item.original : undefined
-             );
-           } else {
-             const upscalePrompt = item.prompt || "highly detailed, 8k resolution, photorealistic architectural real estate photography, crisp textures, perfect staging";
-             preProcessedUrl = await upscaleImage(url, upscalePrompt, 'interior');
-           }
+           preProcessedUrl = await upscaleNative4K(
+             url,
+             url !== item.original ? item.original : undefined,
+             isExterior ? 'outdoor' : 'interior'
+           );
         }
         const maxDim = downloadResolution === '4K' ? 4096 : 2560;
         const processedDataUrl = await resizeAndFormatImage(
@@ -1354,15 +1349,11 @@ const App: React.FC = () => {
                 
                 if (downloadResolution === '4K' && queued.is4kAI) {
                    const isExterior = queued.styleCategory === 'outdoor' || styleDef?.category === 'outdoor';
-                   if (isExterior) {
-                     preProcessedUrl = await upscaleExteriorNative4K(
-                       queued.url,
-                       queued.originalUrl && queued.originalUrl !== queued.url ? queued.originalUrl : undefined
-                     );
-                   } else {
-                     const upscalePrompt = queued.prompt || "highly detailed, 8k resolution, photorealistic architectural real estate photography, crisp textures, perfect staging";
-                     preProcessedUrl = await upscaleImage(queued.url, upscalePrompt, 'interior');
-                   }
+                   preProcessedUrl = await upscaleNative4K(
+                     queued.url,
+                     queued.originalUrl && queued.originalUrl !== queued.url ? queued.originalUrl : undefined,
+                     isExterior ? 'outdoor' : 'interior'
+                   );
                 }
                 const maxDim = downloadResolution === '4K' ? 4096 : 2560;
                 const processedDataUrl = await resizeAndFormatImage(

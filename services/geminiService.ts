@@ -389,13 +389,14 @@ const callGenerateImageFunction = async (payload: GenerateImagePayload): Promise
 };
 
 /**
- * Re-renders an exterior staged photo at Native Gemini 4K (imageSize: "4K")
- * to preserve photographic micro-detail in foliage, grass, brickwork, siding,
- * wood grain, and fabric weave without GAN smoothing artifacts.
+ * Re-renders a staged real estate photo (interior or exterior) at Native Gemini 4K
+ * (imageSize: "4K") with original-photo anchoring to preserve photographic micro-detail
+ * without GAN smoothing artifacts.
  */
-export const upscaleExteriorNative4K = async (
+export const upscaleNative4K = async (
   stagedImage: string,
-  originalImage?: string
+  originalImage?: string,
+  category: StyleCategory = 'interior'
 ): Promise<string> => {
   const useOriginalAnchor = Boolean(originalImage) && originalImage !== stagedImage;
   const perImageBudget = useOriginalAnchor ? 4_000_000 : 7_500_000;
@@ -407,22 +408,42 @@ export const upscaleExteriorNative4K = async (
     : undefined;
   const closestAspectRatio = getClosestSupportedAspectRatio(width, height);
 
-  const anchorBlock = useOriginalAnchor
-    ? `
+  const isOutdoor = category === 'outdoor';
+
+  const anchorBlock = isOutdoor
+    ? useOriginalAnchor
+      ? `
 Reference anchoring:
 - Image 1 is the untouched original camera photo (ground truth for architecture and structural surface sharpness).
 - Image 2 is the approved staged exterior photo to master at native 4K.
 - Keep 100% of the approved sky, season, lighting, twilight glow, lawn, and edits from Image 2 while restoring crisp original brickwork, mortar lines, siding, roof shingles, window mullions, trim, stonework, and driveway texture directly from Image 1.`
-    : `
+      : `
 Reference:
-- Faithfully reproduce the exact composition, lighting, sky, foliage, and structure of the input photo at native 4K resolution.`;
+- Faithfully reproduce the exact composition, lighting, sky, foliage, and structure of the input photo at native 4K resolution.`
+    : useOriginalAnchor
+      ? `
+Reference anchoring:
+- Image 1 is the untouched original camera photo (ground truth for room architecture, permanent fixtures, flooring, cabinetry, exterior window views, and structural surface sharpness).
+- Image 2 is the approved staged interior photo to master at native 4K.
+- Keep 100% of the approved furniture, layout, rugs, artwork, decor, curtains, decluttering, and edits from Image 2 verbatim—do not add, remove, rearrange, or redesign any furniture or decor—while restoring crisp original wall texture, hardwood grain, tile grout, baseboards, moldings, countertops, cabinetry, window frames, and exterior window views directly from Image 1.`
+      : `
+Reference:
+- Faithfully reproduce the exact room composition, furniture, decor, lighting, and architectural structure of the input photo at native 4K resolution without adding, removing, or redesigning any elements.`;
 
-  const prompt = `Task: Native 4K photographic mastering for real estate exterior photography.
+  const prompt = isOutdoor
+    ? `Task: Native 4K photographic mastering for real estate exterior photography.
 ${anchorBlock}
 Photographic fidelity:
 - Preserve exact framing, lens perspective, vertical architectural lines, colors, and lighting with faithful visual continuity.
 - Render crisp, lifelike 4K micro-detail: individual grass blades, distinct botanical tree leaves and bark, authentic brick and masonry mortar, crisp roof shingles, natural wood grain, and woven outdoor textiles.
-- Match the original camera's optics, natural depth of field, accurate contact shadows, subtle glass reflections, and authentic photographic ISO grain.`;
+- Match the original camera's optics, natural depth of field, accurate contact shadows, subtle glass reflections, and authentic photographic ISO grain.`
+    : `Task: Native 4K photographic mastering for real estate interior photography.
+${anchorBlock}
+Photographic fidelity:
+- Preserve exact framing, wide-angle lens perspective, vertical architectural lines, white balance, colors, and lighting with faithful visual continuity.
+- Keep every staged furniture piece, rug, artwork, pillow, lamp, and decor item identical in placement, shape, color, and proportions to the approved staged photo.
+- Render crisp, lifelike 4K micro-detail: woven upholstery and linen textures, natural wood grain, carpet pile, subtle specular reflections on hardwood, tile, glass, and countertops, and live botanical leaves.
+- Match the original camera's optics, natural depth of field, grounded contact shadows beneath furniture and rugs, and authentic photographic ISO grain.`;
 
   return callGenerateImageFunction({
     imageBase64: processedStaged,
@@ -432,3 +453,11 @@ Photographic fidelity:
     imageSize: "4K",
   });
 };
+
+/**
+ * Backwards-compatible helper for exterior Native Gemini 4K mastering.
+ */
+export const upscaleExteriorNative4K = async (
+  stagedImage: string,
+  originalImage?: string
+): Promise<string> => upscaleNative4K(stagedImage, originalImage, 'outdoor');
