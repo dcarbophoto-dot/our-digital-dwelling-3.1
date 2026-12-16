@@ -388,10 +388,29 @@ const callGenerateImageFunction = async (payload: GenerateImagePayload): Promise
   throw lastError;
 };
 
+const MAX_4K_CACHE_ENTRIES = 20;
+const upscale4KCache = new Map<string, string>();
+const upscale4KInFlight = new Map<string, Promise<string>>();
+
+const fingerprintImageRef = (value?: string): string => {
+  if (!value) return 'none';
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${value.length}:${(h1 >>> 0).toString(36)}:${(h2 >>> 0).toString(36)}`;
+};
+
 /**
  * Re-renders a staged real estate photo (interior or exterior) at Native Gemini 4K
  * (imageSize: "4K") with original-photo anchoring to preserve photographic micro-detail
- * without GAN smoothing artifacts.
+ * without GAN smoothing artifacts. Results are cached in memory per session so repeat
+ * downloads of the same photo do not trigger duplicate API calls.
  */
 export const upscaleNative4K = async (
   stagedImage: string,
@@ -399,45 +418,61 @@ export const upscaleNative4K = async (
   category: StyleCategory = 'interior'
 ): Promise<string> => {
   const useOriginalAnchor = Boolean(originalImage) && originalImage !== stagedImage;
-  const perImageBudget = useOriginalAnchor ? 4_000_000 : 7_500_000;
-  const maxInputDim = 2560;
+  const cacheKey = `${category}::${fingerprintImageRef(stagedImage)}::${useOriginalAnchor ? fingerprintImageRef(originalImage) : 'no-anchor'}`;
 
-  const { base64: processedStaged, width, height } = await resizeImage(stagedImage, maxInputDim, perImageBudget);
-  const processedOriginal = useOriginalAnchor && originalImage
-    ? (await resizeImage(originalImage, maxInputDim, perImageBudget)).base64
-    : undefined;
-  const closestAspectRatio = getClosestSupportedAspectRatio(width, height);
+  const cached = upscale4KCache.get(cacheKey);
+  if (cached) {
+    // Refresh LRU order
+    upscale4KCache.delete(cacheKey);
+    upscale4KCache.set(cacheKey, cached);
+    return cached;
+  }
 
-  const isOutdoor = category === 'outdoor';
+  const inFlight = upscale4KInFlight.get(cacheKey);
+  if (inFlight) {
+    return inFlight;
+  }
 
-  const anchorBlock = isOutdoor
-    ? useOriginalAnchor
-      ? `
+  const runPromise = (async () => {
+    const perImageBudget = useOriginalAnchor ? 4_000_000 : 7_500_000;
+    const maxInputDim = 2560;
+
+    const { base64: processedStaged, width, height } = await resizeImage(stagedImage, maxInputDim, perImageBudget);
+    const processedOriginal = useOriginalAnchor && originalImage
+      ? (await resizeImage(originalImage, maxInputDim, perImageBudget)).base64
+      : undefined;
+    const closestAspectRatio = getClosestSupportedAspectRatio(width, height);
+
+    const isOutdoor = category === 'outdoor';
+
+    const anchorBlock = isOutdoor
+      ? useOriginalAnchor
+        ? `
 Reference anchoring:
 - Image 1 is the untouched original camera photo (ground truth for architecture and structural surface sharpness).
 - Image 2 is the approved staged exterior photo to master at native 4K.
 - Keep 100% of the approved sky, season, lighting, twilight glow, lawn, and edits from Image 2 while restoring crisp original brickwork, mortar lines, siding, roof shingles, window mullions, trim, stonework, and driveway texture directly from Image 1.`
-      : `
+        : `
 Reference:
 - Faithfully reproduce the exact composition, lighting, sky, foliage, and structure of the input photo at native 4K resolution.`
-    : useOriginalAnchor
-      ? `
+      : useOriginalAnchor
+        ? `
 Reference anchoring:
 - Image 1 is the untouched original camera photo (ground truth for room architecture, permanent fixtures, flooring, cabinetry, exterior window views, and structural surface sharpness).
 - Image 2 is the approved staged interior photo to master at native 4K.
 - Keep 100% of the approved furniture, layout, rugs, artwork, decor, curtains, decluttering, and edits from Image 2 verbatim—do not add, remove, rearrange, or redesign any furniture or decor—while restoring crisp original wall texture, hardwood grain, tile grout, baseboards, moldings, countertops, cabinetry, window frames, and exterior window views directly from Image 1.`
-      : `
+        : `
 Reference:
 - Faithfully reproduce the exact room composition, furniture, decor, lighting, and architectural structure of the input photo at native 4K resolution without adding, removing, or redesigning any elements.`;
 
-  const prompt = isOutdoor
-    ? `Task: Native 4K photographic mastering for real estate exterior photography.
+    const prompt = isOutdoor
+      ? `Task: Native 4K photographic mastering for real estate exterior photography.
 ${anchorBlock}
 Photographic fidelity:
 - Preserve exact framing, lens perspective, vertical architectural lines, colors, and lighting with faithful visual continuity.
 - Render crisp, lifelike 4K micro-detail: individual grass blades, distinct botanical tree leaves and bark, authentic brick and masonry mortar, crisp roof shingles, natural wood grain, and woven outdoor textiles.
 - Match the original camera's optics, natural depth of field, accurate contact shadows, subtle glass reflections, and authentic photographic ISO grain.`
-    : `Task: Native 4K photographic mastering for real estate interior photography.
+      : `Task: Native 4K photographic mastering for real estate interior photography.
 ${anchorBlock}
 Photographic fidelity:
 - Preserve exact framing, wide-angle lens perspective, vertical architectural lines, white balance, colors, and lighting with faithful visual continuity.
@@ -445,13 +480,31 @@ Photographic fidelity:
 - Render crisp, lifelike 4K micro-detail: woven upholstery and linen textures, natural wood grain, carpet pile, subtle specular reflections on hardwood, tile, glass, and countertops, and live botanical leaves.
 - Match the original camera's optics, natural depth of field, grounded contact shadows beneath furniture and rugs, and authentic photographic ISO grain.`;
 
-  return callGenerateImageFunction({
-    imageBase64: processedStaged,
-    originalImageBase64: processedOriginal,
-    prompt,
-    aspectRatio: closestAspectRatio,
-    imageSize: "4K",
-  });
+    const result = await callGenerateImageFunction({
+      imageBase64: processedStaged,
+      originalImageBase64: processedOriginal,
+      prompt,
+      aspectRatio: closestAspectRatio,
+      imageSize: "4K",
+    });
+
+    upscale4KCache.set(cacheKey, result);
+    if (upscale4KCache.size > MAX_4K_CACHE_ENTRIES) {
+      const oldestKey = upscale4KCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        upscale4KCache.delete(oldestKey);
+      }
+    }
+
+    return result;
+  })();
+
+  upscale4KInFlight.set(cacheKey, runPromise);
+  try {
+    return await runPromise;
+  } finally {
+    upscale4KInFlight.delete(cacheKey);
+  }
 };
 
 /**

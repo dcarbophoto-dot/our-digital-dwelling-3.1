@@ -94,7 +94,7 @@ const App: React.FC = () => {
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
-  const [downloadResolution, setDownloadResolution] = useState<'2K' | '4K'>('2K');
+  const [downloadResolution, setDownloadResolution] = useState<'2K' | '4K'>('4K');
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadType, setDownloadType] = useState<'staged' | 'original' | 'single'>('staged');
   const [singleDownloadItemId, setSingleDownloadItemId] = useState<string | null>(null);
@@ -1229,14 +1229,6 @@ const App: React.FC = () => {
         
         const url = (item.currentStyle && item.staged[item.currentStyle]) || item.original;
         
-        if (downloadResolution === '4K') {
-          if (userProfile && userProfile.credits < 1) {
-            alert(`Insufficient credits. You need 1 credit for this 4K download.`);
-            setIsDownloading(false);
-            return;
-          }
-        }
-        
         let preProcessedUrl = url;
         const styleDef = ALL_STYLES.find(s => s.id === item.currentStyle && s.category === item.styleCategory)
           || ALL_STYLES.find(s => s.id === item.currentStyle);
@@ -1256,13 +1248,6 @@ const App: React.FC = () => {
           300, 
           item.watermarkText || undefined
         );
-        
-        if (downloadResolution === '4K' && user) {
-          await deductCredit(user.uid, 1);
-          if (userProfile) {
-              setUserProfile(prev => prev ? { ...prev, credits: prev.credits - 1 } : null);
-          }
-        }
         
         const link = document.createElement('a');
         link.href = processedDataUrl;
@@ -1334,11 +1319,8 @@ const App: React.FC = () => {
             }
         }
         
-        const totalCost = downloadResolution === '4K' ? exportQueue.length : 0;
-        if (totalCost > 0 && userProfile && userProfile.credits < totalCost) {
-            alert(`Insufficient credits. You need ${totalCost} credits for this 4K download.`);
-            setIsDownloading(false);
-            return;
+        if (exportQueue.length === 0) {
+           alert("No staged images found."); setIsDownloading(false); return;
         }
         
         for (const queued of exportQueue) {
@@ -1369,15 +1351,6 @@ const App: React.FC = () => {
             } catch (err) {
                 console.error(`Failed to process export item ${queued.name}:`, err);
             }
-        }
-        
-        if (exportQueue.length === 0) {
-           alert("No staged images found."); setIsDownloading(false); return;
-        }
-        
-        if (totalCost > 0 && user) {
-            await deductCredit(user.uid, totalCost);
-            setUserProfile(prev => prev ? { ...prev, credits: Math.max(0, prev.credits - totalCost) } : null);
         }
       }
 
@@ -1814,6 +1787,10 @@ const App: React.FC = () => {
         <section className="pt-32 pb-20 px-6">
           <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-16">
             <div className="flex-1 space-y-8">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-full border border-emerald-200 dark:border-emerald-800/50">
+                <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest">High Quality 4K downloads now free!</span>
+              </div>
               <h1 className="text-5xl lg:text-6xl font-black tracking-tighter leading-[1.1]">
                 Our Digital Dwelling
               </h1>
@@ -2435,9 +2412,28 @@ const App: React.FC = () => {
               </div>
               <h2 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Download Options</h2>
               <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Select the resolution for your staged photos.</p>
+              <div className="mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800/50 rounded-full">
+                <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                <span className="text-[11px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">High Quality 4K downloads now free!</span>
+              </div>
             </div>
             
             <div className="space-y-3 mb-8">
+              <button 
+                onClick={() => setDownloadResolution('4K')}
+                disabled={isDownloading}
+                className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all text-left ${downloadResolution === '4K' ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-slate-900 dark:text-white">Ultra (4K)</p>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300">Default</span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Maximum print & MLS quality</p>
+                </div>
+                <div className="text-xs font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Free</div>
+              </button>
+
               <button 
                 onClick={() => setDownloadResolution('2K')}
                 disabled={isDownloading}
@@ -2445,21 +2441,9 @@ const App: React.FC = () => {
               >
                 <div>
                   <p className="font-bold text-slate-900 dark:text-white">High (2K)</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Great for MLS and print</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Fast download, great for web & MLS</p>
                 </div>
                 <div className="text-xs font-black uppercase tracking-widest text-slate-400">Free</div>
-              </button>
-
-              <button 
-                onClick={() => setDownloadResolution('4K')}
-                disabled={isDownloading}
-                className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all text-left ${downloadResolution === '4K' ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
-              >
-                <div>
-                  <p className="font-bold text-slate-900 dark:text-white">Ultra (4K)</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Maximum quality, large files</p>
-                </div>
-                <div className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">1 Credit / Photo</div>
               </button>
             </div>
 
@@ -2640,7 +2624,7 @@ const App: React.FC = () => {
                 <ul className="space-y-4 mb-10 text-left w-full">
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>20 Monthly Credits ($1.50 per credit)</li>
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>All interior & Exterior Styles</li>
-                  <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>High Resolution Exports</li>
+                  <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>Free High Quality 4K Downloads</li>
                 </ul>
                 <button onClick={() => selectSubscription('basic_sub')} className="w-full bg-slate-900 dark:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-all mt-auto">Select Basic</button>
               </div>
@@ -2659,7 +2643,7 @@ const App: React.FC = () => {
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>45 Monthly Credits ($1.11 per credit)</li>
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>26% Savings per credit over Basic plan</li>
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>All interior & Exterior Styles</li>
-                  <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>High Resolution Exports</li>
+                  <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>Free High Quality 4K Downloads</li>
                 </ul>
                 <button onClick={() => selectSubscription('standard_sub')} className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-indigo-700 transition-all mt-auto">Select Standard</button>
               </div>
@@ -2677,7 +2661,7 @@ const App: React.FC = () => {
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>100 Monthly Credits ($1.00 per credit)</li>
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>33% Savings per credit over Basic plan</li>
                   <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>All interior & Exterior Styles</li>
-                  <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>High Resolution Exports</li>
+                  <li className="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm font-bold"><svg className="text-emerald-500 w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>Free High Quality 4K Downloads</li>
                 </ul>
                 <button onClick={() => selectSubscription('premium_sub')} className="w-full bg-slate-900 dark:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 dark:hover:bg-slate-700 transition-all mt-auto">Select Premium</button>
               </div>
