@@ -94,7 +94,7 @@ const App: React.FC = () => {
   const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
-  const [downloadResolution, setDownloadResolution] = useState<'2K' | '4K'>('4K');
+  const [downloadResolution, setDownloadResolution] = useState<'2K' | '4K'>('2K');
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadType, setDownloadType] = useState<'staged' | 'original' | 'single'>('staged');
   const [singleDownloadItemId, setSingleDownloadItemId] = useState<string | null>(null);
@@ -2420,30 +2420,31 @@ const App: React.FC = () => {
             
             <div className="space-y-3 mb-8">
               <button 
-                onClick={() => setDownloadResolution('4K')}
-                disabled={isDownloading}
-                className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all text-left ${downloadResolution === '4K' ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-slate-900 dark:text-white">Ultra (4K)</p>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300">Default</span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Maximum print & MLS quality</p>
-                </div>
-                <div className="text-xs font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Free</div>
-              </button>
-
-              <button 
                 onClick={() => setDownloadResolution('2K')}
                 disabled={isDownloading}
                 className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all text-left ${downloadResolution === '2K' ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
               >
                 <div>
-                  <p className="font-bold text-slate-900 dark:text-white">High (2K)</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Fast download, great for web & MLS</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-slate-900 dark:text-white">High (2K)</p>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300">Default</span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Great for MLS &amp; print &bull; Faster download</p>
                 </div>
-                <div className="text-xs font-black uppercase tracking-widest text-slate-400">Free</div>
+                <div className="text-xs font-black uppercase tracking-widest text-slate-400 shrink-0 ml-3">Free</div>
+              </button>
+
+              <button 
+                onClick={() => setDownloadResolution('4K')}
+                disabled={isDownloading}
+                className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all text-left ${downloadResolution === '4K' ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700'}`}
+              >
+                <div>
+                  <p className="font-bold text-slate-900 dark:text-white">Ultra (4K)</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Maximum print &amp; MLS quality</p>
+                  <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">Longer download time - please be patient</p>
+                </div>
+                <div className="text-xs font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 shrink-0 ml-3">Free</div>
               </button>
             </div>
 
