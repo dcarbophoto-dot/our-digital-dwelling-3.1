@@ -384,6 +384,131 @@ exports.adminUpdateCredits = onCall(async (request) => {
   }
 });
 
+const ALLOWED_CREDIT_AUDIENCES = new Set(['verified', 'all', 'free', 'paid']);
+
+exports.adminGrantBulkCredits = onCall(
+  { timeoutSeconds: 180 },
+  async (request) => {
+    const adminEmail = assertAdmin(request);
+    const { amount, audience = 'verified', reason = '' } = request.data || {};
+
+    const parsedAmount = Number(amount);
+    if (!Number.isInteger(parsedAmount) || parsedAmount < 1 || parsedAmount > 500) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Credit amount must be a whole number between 1 and 500.'
+      );
+    }
+
+    const cleanAudience = String(audience || 'verified').trim().toLowerCase();
+    if (!ALLOWED_CREDIT_AUDIENCES.has(cleanAudience)) {
+      throw new HttpsError('invalid-argument', 'Invalid audience selected.');
+    }
+
+    const cleanReason = String(reason || '').trim().slice(0, 200);
+
+    try {
+      const allUsers = await getMergedAdminUsers();
+      const targets = allUsers.filter((user) => {
+        if (!user.uid || user.isDisabled) return false;
+        const planLower = (user.plan || 'free').trim().toLowerCase();
+        if (cleanAudience === 'verified') return user.emailVerified === true;
+        if (cleanAudience === 'free') return planLower === 'free';
+        if (cleanAudience === 'paid') return planLower !== 'free';
+        return true; // 'all' active users
+      });
+
+      if (targets.length === 0) {
+        return {
+          success: true,
+          updatedCount: 0,
+          totalCreditsGranted: 0,
+          amount: parsedAmount,
+          audience: cleanAudience,
+        };
+      }
+
+      const db = admin.firestore();
+      const now = Date.now();
+      const CHUNK_SIZE = 400; // Stay safely under Firestore's 500 writes/batch limit
+      let updatedCount = 0;
+
+      for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
+        const chunk = targets.slice(i, i + CHUNK_SIZE);
+        const refs = chunk.map((u) => db.collection('users').doc(u.uid));
+        const snaps = await db.getAll(...refs);
+        const batch = db.batch();
+
+        chunk.forEach((user, idx) => {
+          const ref = refs[idx];
+          const snap = snaps[idx];
+          const grantMeta = {
+            lastCreditGrantAt: now,
+            lastCreditGrantAmount: parsedAmount,
+            lastCreditGrantReason: cleanReason || 'Admin bulk credit grant',
+            lastCreditGrantBy: adminEmail,
+          };
+
+          if (snap.exists) {
+            const existingData = snap.data() || {};
+            if (typeof existingData.credits === 'number') {
+              batch.update(ref, {
+                credits: admin.firestore.FieldValue.increment(parsedAmount),
+                ...grantMeta,
+              });
+            } else {
+              batch.update(ref, {
+                credits: (user.credits ?? 7) + parsedAmount,
+                ...grantMeta,
+              });
+            }
+          } else {
+            batch.set(
+              ref,
+              {
+                name: user.name || user.email?.split('@')[0] || 'User',
+                email: user.email || '',
+                photoFileName: '',
+                createdAt: user.createdAt || now,
+                credits: (user.credits ?? 7) + parsedAmount,
+                plan: user.plan || 'free',
+                emailVerified: Boolean(user.emailVerified),
+                ...grantMeta,
+              },
+              { merge: true }
+            );
+          }
+          updatedCount += 1;
+        });
+
+        await batch.commit();
+      }
+
+      const totalCreditsGranted = updatedCount * parsedAmount;
+      logger.info('Admin granted bulk credits', {
+        adminEmail,
+        audience: cleanAudience,
+        amount: parsedAmount,
+        updatedCount,
+        totalCreditsGranted,
+        reason: cleanReason || undefined,
+      });
+
+      return {
+        success: true,
+        updatedCount,
+        totalCreditsGranted,
+        amount: parsedAmount,
+        audience: cleanAudience,
+      };
+    } catch (error) {
+      logger.error('Error in adminGrantBulkCredits:', error);
+      if (error instanceof HttpsError) throw error;
+      throw new HttpsError('internal', error.message || 'Unable to grant bulk credits.');
+    }
+  }
+);
+
 exports.sendVerificationEmail = onCall(
   { secrets: [resendApiKey] },
   async (request) => {

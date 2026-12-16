@@ -112,6 +112,26 @@ export const adminSendBulkEmail = async (params: {
   return data as BulkEmailResult;
 };
 
+export type BulkCreditAudience = 'verified' | 'all' | 'free' | 'paid';
+
+export interface BulkCreditResult {
+  success: boolean;
+  updatedCount: number;
+  totalCreditsGranted: number;
+  amount: number;
+  audience: BulkCreditAudience;
+}
+
+export const adminGrantBulkCredits = async (params: {
+  amount: number;
+  audience: BulkCreditAudience;
+  reason?: string;
+}): Promise<BulkCreditResult> => {
+  const grantFn = httpsCallable(functions, 'adminGrantBulkCredits');
+  const { data }: any = await grantFn(params);
+  return data as BulkCreditResult;
+};
+
 export const unsubscribeMarketingEmail = async (uid: string, token: string): Promise<{ success: boolean }> => {
   const unsubFn = httpsCallable(functions, 'unsubscribeMarketingEmail');
   const { data }: any = await unsubFn({ uid, token });

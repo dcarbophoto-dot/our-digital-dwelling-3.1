@@ -8,8 +8,11 @@ import {
   adminDeleteUser,
   adminUpdateCredits,
   adminSendBulkEmail,
+  adminGrantBulkCredits,
   BulkEmailAudience,
   BulkEmailResult,
+  BulkCreditAudience,
+  BulkCreditResult,
 } from '../../services/dbService';
 import { auth } from '../../services/firebase';
 
@@ -45,6 +48,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [bulkError, setBulkError] = useState('');
   const [bulkResult, setBulkResult] = useState<BulkEmailResult | null>(null);
+
+  // Bulk Credit Grant State
+  const [showGrantCreditsModal, setShowGrantCreditsModal] = useState(false);
+  const [creditAudience, setCreditAudience] = useState<BulkCreditAudience>('verified');
+  const [creditAmountInput, setCreditAmountInput] = useState('5');
+  const [creditReason, setCreditReason] = useState('');
+  const [isGrantingCredits, setIsGrantingCredits] = useState(false);
+  const [creditError, setCreditError] = useState('');
+  const [creditResult, setCreditResult] = useState<BulkCreditResult | null>(null);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -261,6 +273,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
 
   const selectedBulkStats = bulkAudienceStats[bulkAudience];
 
+  const creditAudienceStats = useMemo(() => {
+    const compute = (aud: BulkCreditAudience) => {
+      let count = 0;
+      let skippedDisabled = 0;
+      for (const u of users) {
+        if (!u.uid) continue;
+        const planLower = (u.plan || 'free').trim().toLowerCase();
+        const matches =
+          aud === 'all' ||
+          (aud === 'verified' && u.emailVerified === true) ||
+          (aud === 'free' && planLower === 'free') ||
+          (aud === 'paid' && planLower !== 'free');
+        if (!matches) continue;
+        if (u.isDisabled) {
+          skippedDisabled += 1;
+          continue;
+        }
+        count += 1;
+      }
+      return { count, skippedDisabled };
+    };
+
+    return {
+      verified: compute('verified'),
+      all: compute('all'),
+      free: compute('free'),
+      paid: compute('paid'),
+    };
+  }, [users]);
+
+  const selectedCreditStats = creditAudienceStats[creditAudience];
+  const parsedCreditAmount = Number(creditAmountInput);
+  const isValidCreditAmount =
+    Number.isInteger(parsedCreditAmount) && parsedCreditAmount >= 1 && parsedCreditAmount <= 500;
+
+  const handleOpenGrantCreditsModal = () => {
+    setCreditError('');
+    setCreditResult(null);
+    setCreditAudience('verified');
+    setCreditAmountInput('5');
+    setShowGrantCreditsModal(true);
+  };
+
+  const handleGrantBulkCredits = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidCreditAmount) {
+      setCreditError('Please enter a whole number between 1 and 500.');
+      return;
+    }
+    if (selectedCreditStats.count === 0) {
+      setCreditError('There are no active accounts in this audience.');
+      return;
+    }
+
+    const audienceLabelMap: Record<BulkCreditAudience, string> = {
+      verified: 'verified',
+      all: 'active',
+      free: 'free-plan',
+      paid: 'paid-plan',
+    };
+
+    const confirmed = window.confirm(
+      `Add +${parsedCreditAmount} credit${parsedCreditAmount === 1 ? '' : 's'} to ${selectedCreditStats.count} ${audienceLabelMap[creditAudience]} account${selectedCreditStats.count === 1 ? '' : 's'} (${parsedCreditAmount * selectedCreditStats.count} total credits)?`
+    );
+    if (!confirmed) return;
+
+    setIsGrantingCredits(true);
+    setCreditError('');
+    setCreditResult(null);
+    try {
+      const res = await adminGrantBulkCredits({
+        amount: parsedCreditAmount,
+        audience: creditAudience,
+        reason: creditReason.trim() || undefined,
+      });
+      setCreditResult(res);
+      setNotice(
+        `Added +${res.amount} credit${res.amount === 1 ? '' : 's'} to ${res.updatedCount} account${res.updatedCount === 1 ? '' : 's'} (${res.totalCreditsGranted} total credits granted).`
+      );
+      await fetchUsers();
+    } catch (err: any) {
+      console.error('Failed to grant bulk credits:', err);
+      setCreditError(
+        err?.message || 'Failed to grant bulk credits. Make sure the latest Firebase Cloud Functions are deployed.'
+      );
+    } finally {
+      setIsGrantingCredits(false);
+    }
+  };
+
   const handleOpenBulkModal = () => {
     setBulkError('');
     setBulkResult(null);
@@ -343,6 +445,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
             className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none transition-colors disabled:opacity-50"
           >
             {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <button
+            onClick={handleOpenGrantCreditsModal}
+            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 focus:outline-none transition-colors"
+          >
+            Grant Credits
           </button>
           <button
             onClick={handleOpenBulkModal}
@@ -863,6 +971,170 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                       : `Send to ${selectedBulkStats.count} User${selectedBulkStats.count === 1 ? '' : 's'}`}
                   </button>
                 </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showGrantCreditsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-lg overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">Grant Bulk Credits</h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Atomically add bonus credits to active user accounts
+                </p>
+              </div>
+              <button
+                onClick={() => !isGrantingCredits && setShowGrantCreditsModal(false)}
+                disabled={isGrantingCredits}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl font-bold px-2 disabled:opacity-50"
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleGrantBulkCredits} className="p-6 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
+                  Target Audience
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'verified', label: 'Verified Users' },
+                      { id: 'all', label: 'All Active Users' },
+                      { id: 'free', label: 'Free Plan' },
+                      { id: 'paid', label: 'Paid / Top-Up' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setCreditAudience(opt.id);
+                        setCreditResult(null);
+                        setCreditError('');
+                      }}
+                      className={`px-3 py-2.5 rounded-lg text-left border text-xs font-semibold transition-colors ${
+                        creditAudience === opt.id
+                          ? 'bg-amber-600 text-white border-amber-600'
+                          : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-amber-400'
+                      }`}
+                    >
+                      <div>{opt.label}</div>
+                      <div className={`text-[11px] font-normal mt-0.5 ${creditAudience === opt.id ? 'text-amber-100' : 'text-gray-500 dark:text-gray-400'}`}>
+                        {creditAudienceStats[opt.id].count} account{creditAudienceStats[opt.id].count === 1 ? '' : 's'}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+                {selectedCreditStats.skippedDisabled > 0 && (
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {selectedCreditStats.skippedDisabled} disabled account{selectedCreditStats.skippedDisabled === 1 ? '' : 's'} automatically skipped.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="grant-credits-amount" className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
+                  Credits to Add Per Account
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="grant-credits-amount"
+                    type="number"
+                    min={1}
+                    max={500}
+                    step={1}
+                    required
+                    value={creditAmountInput}
+                    onChange={(e) => {
+                      setCreditAmountInput(e.target.value);
+                      setCreditResult(null);
+                      setCreditError('');
+                    }}
+                    className="w-28 px-3 py-2 text-sm font-semibold rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    {[5, 10, 20].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setCreditAmountInput(String(preset));
+                          setCreditResult(null);
+                          setCreditError('');
+                        }}
+                        className={`px-2.5 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
+                          creditAmountInput === String(preset)
+                            ? 'bg-amber-100 dark:bg-amber-900/40 border-amber-400 text-amber-800 dark:text-amber-300'
+                            : 'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-amber-400'
+                        }`}
+                      >
+                        +{preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="grant-credits-reason" className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
+                  Note / Reason (optional, saved for audit log)
+                </label>
+                <input
+                  id="grant-credits-reason"
+                  type="text"
+                  maxLength={200}
+                  value={creditReason}
+                  onChange={(e) => setCreditReason(e.target.value)}
+                  placeholder="e.g., Holiday bonus credits or 4K launch promo"
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              {isValidCreditAmount && selectedCreditStats.count > 0 && (
+                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+                  Will add <strong>+{parsedCreditAmount} credit{parsedCreditAmount === 1 ? '' : 's'}</strong> to{' '}
+                  <strong>{selectedCreditStats.count} account{selectedCreditStats.count === 1 ? '' : 's'}</strong>{' '}
+                  (<strong>{parsedCreditAmount * selectedCreditStats.count}</strong> total credits). Disabled accounts are skipped.
+                </div>
+              )}
+
+              {creditError && (
+                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
+                  {creditError}
+                </div>
+              )}
+
+              {creditResult && (
+                <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
+                  Added +{creditResult.amount} credit{creditResult.amount === 1 ? '' : 's'} to {creditResult.updatedCount} account{creditResult.updatedCount === 1 ? '' : 's'} ({creditResult.totalCreditsGranted} total credits granted).
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  onClick={() => setShowGrantCreditsModal(false)}
+                  disabled={isGrantingCredits}
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={isGrantingCredits || !isValidCreditAmount || selectedCreditStats.count === 0}
+                  className="px-5 py-2 rounded-lg text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50 transition-colors shadow-sm"
+                >
+                  {isGrantingCredits
+                    ? 'Granting...'
+                    : `Add +${isValidCreditAmount ? parsedCreditAmount : 0} to ${selectedCreditStats.count} User${selectedCreditStats.count === 1 ? '' : 's'}`}
+                </button>
               </div>
             </form>
           </div>
