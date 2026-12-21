@@ -8,10 +8,12 @@ import {
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
+  getAdditionalUserInfo,
   deleteUser,
   type User
 } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
+import { analytics } from "@heycatch/sdk";
 import { auth, functions } from "./firebase";
 import { ensureUserProfile } from "./dbService";
 
@@ -45,6 +47,7 @@ const triggerVerificationEmail = async (user: User) => {
 export const loginWithGoogle = async () => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
+    const isNewUser = getAdditionalUserInfo(result)?.isNewUser === true;
     // Sync with Firestore profile
     await ensureUserProfile(
       result.user.uid, 
@@ -54,6 +57,22 @@ export const loginWithGoogle = async () => {
       result.user.metadata.lastSignInTime,
       result.user.emailVerified
     );
+    if (isNewUser && result.user.emailVerified) {
+      analytics.setIdentity(
+        result.user.uid,
+        {
+          email: result.user.email || undefined,
+          name: result.user.displayName || undefined,
+          plan: 'free',
+        },
+        {
+          signup_date: result.user.metadata.creationTime
+            ? new Date(result.user.metadata.creationTime).toISOString()
+            : undefined,
+        }
+      );
+      analytics.trackEvent('signup_completed', { method: 'google' });
+    }
     return result.user;
   } catch (error: any) {
     throw error;

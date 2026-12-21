@@ -1,4 +1,56 @@
 {
+  "redirects": [
+    {
+      "source": "/x",
+      "destination": "/?utm_source=x&utm_campaign=heycatch&utm_content=x",
+      "statusCode": 302
+    },
+    {
+      "source": "/f",
+      "destination": "/?utm_source=facebook&utm_campaign=heycatch&utm_content=f",
+      "statusCode": 302
+    },
+    {
+      "source": "/i",
+      "destination": "/?utm_source=instagram&utm_campaign=heycatch&utm_content=i",
+      "statusCode": 302
+    },
+    {
+      "source": "/r",
+      "destination": "/?utm_source=reddit&utm_campaign=heycatch&utm_content=r",
+      "statusCode": 302
+    },
+    {
+      "source": "/l",
+      "destination": "/?utm_source=linkedin&utm_campaign=heycatch&utm_content=l",
+      "statusCode": 302
+    },
+    {
+      "source": "/t",
+      "destination": "/?utm_source=tiktok&utm_campaign=heycatch&utm_content=t",
+      "statusCode": 302
+    },
+    {
+      "source": "/y",
+      "destination": "/?utm_source=youtube&utm_campaign=heycatch&utm_content=y",
+      "statusCode": 302
+    },
+    {
+      "source": "/h",
+      "destination": "/?utm_source=threads&utm_campaign=heycatch&utm_content=h",
+      "statusCode": 302
+    },
+    {
+      "source": "/p",
+      "destination": "/?utm_source=pinterest&utm_campaign=heycatch&utm_content=p",
+      "statusCode": 302
+    },
+    {
+      "source": "/:l([a-z0-9])",
+      "destination": "/?utm_campaign=heycatch&utm_content=:l",
+      "statusCode": 302
+    }
+  ],
   "rewrites": [
     {
       "source": "/blog",
@@ -23,7 +75,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com https://www.googletagmanager.com https://www.gstatic.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://api.heycatch.ai https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.firebasestorage.app https://*.google-analytics.com https://www.google-analytics.com https://analytics.google.com https://corsproxy.io https://replicate.delivery https://*.replicate.delivery https://images.unsplash.com https://accounts.google.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh https://apis.google.com https://accounts.google.com https://www.googletagmanager.com https://www.gstatic.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https://in.heycatch.ai https://api.heycatch.ai https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.cloudfunctions.net https://*.firebasestorage.app https://*.google-analytics.com https://www.google-analytics.com https://analytics.google.com https://corsproxy.io https://replicate.delivery https://*.replicate.delivery https://images.unsplash.com https://accounts.google.com; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.firebaseapp.com https://accounts.google.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
         },
         {
           "key": "X-Content-Type-Options",

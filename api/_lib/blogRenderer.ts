@@ -203,6 +203,18 @@ function renderShell(opts: PageShellOptions): string {
   <meta property="og:url" content="${escapeHtml(opts.canonicalUrl)}">
   <meta property="og:site_name" content="Our Digital Dwelling">
   <script type="application/ld+json">${serializeJsonLd(ORG_JSON_LD)}</script>${extraJsonLdScript}
+  <script type="module">
+    import { analytics } from 'https://esm.sh/@heycatch/sdk@0.8.6';
+    analytics.init({
+      projectKey: 'hck_pk_XeLHIO_mhKgy83Be8BfL7nVCvadL7XE4',
+      site: 'landing',
+      requestBatching: false,
+      install: {
+        framework: 'web',
+        agent: 'other',
+      },
+    });
+  </script>
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='black'/%3E%3Cpath d='m7 13 9-7 9 7v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-4' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='13 26 13 16 19 16 19 26' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">

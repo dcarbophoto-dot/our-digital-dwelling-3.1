@@ -33,6 +33,9 @@ setGlobalOptions({ maxInstances: 10 });
 
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
+const { analytics: heycatchAnalytics } = require("@heycatch/sdk");
+
+heycatchAnalytics.init({ projectKey: "hck_pk_XeLHIO_mhKgy83Be8BfL7nVCvadL7XE4" });
 const { GoogleGenAI } = require("@google/genai");
 const crypto = require("crypto");
 
@@ -1156,6 +1159,7 @@ const handleStripeSync = async (change, type, context) => {
 
   try {
     logger.info(`Starting transaction for ${award.credits} credits to ${uid}`);
+    let processed = false;
     await admin.firestore().runTransaction(async (transaction) => {
       const syncDoc = await transaction.get(userSyncRef);
       if (syncDoc.exists) {
@@ -1183,9 +1187,18 @@ const handleStripeSync = async (change, type, context) => {
         awardedCredits: award.credits,
         priceId
       });
+      processed = true;
       logger.info(`Transaction writes queued successfully`);
     });
-    logger.info(`Successfully credited ${award.credits} credits to ${uid} for ${type} ${docId}`);
+    if (processed) {
+      await heycatchAnalytics.setIdentity(uid, { plan: award.plan });
+      await heycatchAnalytics.trackEvent(
+        type === 'subscriptions' ? 'subscription_started' : 'credits_purchased',
+        { plan: award.plan, credits: award.credits, price_id: priceId },
+        { userId: uid }
+      );
+      logger.info(`Successfully credited ${award.credits} credits to ${uid} for ${type} ${docId}`);
+    }
   } catch (err) {
     logger.error(`Error in handleStripeSync for ${uid} / ${docId}:`, err);
   }

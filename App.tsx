@@ -1,5 +1,6 @@
 
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { analytics } from '@heycatch/sdk';
 import { INTERIOR_STYLES, OUTDOOR_STYLES, ROOM_TYPES, ALL_STYLES, INTERIOR_ROOM_TYPES, EXTERIOR_SCENE_TYPES } from './constants';
 import { StagingStyle, StagedItem, RoomType, HistoryItem, StyleCategory } from './types';
 import { stageRoom, upscaleNative4K } from './services/geminiService';
@@ -325,6 +326,7 @@ const App: React.FC = () => {
       verifyEmailWithCode(oobCode)
         .then(() => {
           setEmailVerifyState('success');
+          analytics.trackEvent('signup_completed', { method: 'email' });
         })
         .catch((err: any) => {
           console.error('Email verification failed:', err);
@@ -357,6 +359,19 @@ const App: React.FC = () => {
           const profile = await getUserProfile(u.uid);
           setUserProfile(profile);
           setEditName(profile?.name || '');
+          analytics.setIdentity(
+            u.uid,
+            {
+              email: profile?.email || u.email || undefined,
+              name: profile?.name || u.displayName || undefined,
+              plan: profile?.plan || 'free',
+            },
+            {
+              signup_date: u.metadata?.creationTime
+                ? new Date(u.metadata.creationTime).toISOString()
+                : undefined,
+            }
+          );
           setShowVerificationScreen(false);
           setShowAuth(false);
           setShowFreeTrialPromo(false);
@@ -563,6 +578,7 @@ const App: React.FC = () => {
       await updateUserProfile(user.uid, { name: editName });
       const updated = await getUserProfile(user.uid);
       setUserProfile(updated);
+      analytics.setPersonProperties({ name: editName });
       setIsEditingProfile(false);
     } catch (err: any) {
       alert(err.message);
@@ -575,6 +591,7 @@ const App: React.FC = () => {
         const uid = user?.uid;
         await deleteUserAccount();
         if (uid) await deleteUserProfile(uid);
+        analytics.resetIdentity();
         setItems([]);
         setUser(null);
         setUserProfile(null);
@@ -586,6 +603,7 @@ const App: React.FC = () => {
 
   const handleLogout = async () => {
     await logout();
+    analytics.resetIdentity();
     setShowProfileMenu(false);
     setIsEditingProfile(false);
     setShowVerificationScreen(false);
