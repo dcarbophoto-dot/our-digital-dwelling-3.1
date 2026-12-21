@@ -1,20 +1,22 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 const HOST = 'ourdigitaldwelling.com';
 const INDEXNOW_KEY = '5554459e1b7a2f3145065a8d696296e2';
 const KEY_LOCATION = `https://${HOST}/${INDEXNOW_KEY}.txt`;
-const SITEMAP_PATH = path.resolve(process.cwd(), 'public/sitemap.xml');
+const SITEMAP_URL = `https://${HOST}/sitemap.xml`;
 
-function readUrlsFromSitemap() {
-  if (!fs.existsSync(SITEMAP_PATH)) return [`https://${HOST}/`];
-  const xml = fs.readFileSync(SITEMAP_PATH, 'utf8');
-  const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
-  return urls.length > 0 ? urls : [`https://${HOST}/`];
+async function readUrlsFromLiveSitemap() {
+  try {
+    const res = await fetch(SITEMAP_URL);
+    if (!res.ok) return [`https://${HOST}/`, `https://${HOST}/blog`];
+    const xml = await res.text();
+    const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+    return urls.length > 0 ? urls : [`https://${HOST}/`, `https://${HOST}/blog`];
+  } catch {
+    return [`https://${HOST}/`, `https://${HOST}/blog`];
+  }
 }
 
 const cliUrls = process.argv.slice(2).filter(Boolean);
-const urlList = cliUrls.length > 0 ? cliUrls : readUrlsFromSitemap();
+const urlList = cliUrls.length > 0 ? cliUrls : await readUrlsFromLiveSitemap();
 
 const payload = {
   host: HOST,

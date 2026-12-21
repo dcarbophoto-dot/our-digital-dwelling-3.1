@@ -1,0 +1,56 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { fetchAllArticles, SITE_URL } from './_lib/heycatch.js';
+import { SITE_LASTMOD } from './_lib/siteMeta.js';
+
+function escapeXml(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildUrlEntry(loc: string, lastmod?: string): string {
+  const cleanMod = (lastmod || '').trim();
+  if (cleanMod) {
+    return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n    <lastmod>${escapeXml(cleanMod)}</lastmod>\n  </url>`;
+  }
+  return `  <url>\n    <loc>${escapeXml(loc)}</loc>\n  </url>`;
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('Allow', 'GET, HEAD');
+    return res.status(405).send('Method Not Allowed');
+  }
+
+  const { articles } = await fetchAllArticles();
+
+  const entries: string[] = [];
+
+  // Homepage with honest build-time git lastmod
+  entries.push(buildUrlEntry(`${SITE_URL}/`, SITE_LASTMOD));
+
+  // Blog index (lastmod = newest article's updated date, or homepage lastmod if empty)
+  const newestBlogMod = articles.reduce<string>((latest, a) => {
+    const candidate = (a.updated || a.published || '').trim();
+    if (!candidate) return latest;
+    return !latest || candidate > latest ? candidate : latest;
+  }, '');
+  entries.push(buildUrlEntry(`${SITE_URL}/blog`, newestBlogMod || SITE_LASTMOD));
+
+  // Every published article (all pages fetched via offset += 50)
+  for (const article of articles) {
+    if (!article.slug) continue;
+    const loc = `${SITE_URL}/blog/${encodeURIComponent(article.slug)}`;
+    const lastmod = (article.updated || article.published || '').trim();
+    entries.push(buildUrlEntry(loc, lastmod));
+  }
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
+
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=180, stale-while-revalidate=60');
+  return res.status(200).send(xml);
+}

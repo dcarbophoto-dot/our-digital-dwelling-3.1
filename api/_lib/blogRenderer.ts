@@ -1,0 +1,791 @@
+import sanitizeHtml from 'sanitize-html';
+import { HeyCatchArticle, HeyCatchArticleSummary, SITE_URL } from './heycatch.js';
+
+const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur']);
+
+const ORG_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Our Digital Dwelling',
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.svg`,
+  sameAs: [
+    'https://instagram.com/ourdigitaldwelling',
+    'https://facebook.com/ourdigitaldwelling',
+    'https://www.youtube.com/@OurDigitalDwelling',
+  ],
+};
+
+export function escapeHtml(str: string): string {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function serializeJsonLd(obj: Record<string, unknown>): string {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+export function formatDate(isoDate: string): string {
+  if (!isoDate) return '';
+  const parsed = new Date(isoDate.includes('T') ? isoDate : `${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+export function sanitizeArticleHtml(rawHtml: string): string {
+  return sanitizeHtml(rawHtml || '', {
+    allowedTags: [
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'p',
+      'br',
+      'hr',
+      'ul',
+      'ol',
+      'li',
+      'table',
+      'thead',
+      'tbody',
+      'tfoot',
+      'tr',
+      'th',
+      'td',
+      'caption',
+      'blockquote',
+      'pre',
+      'code',
+      'strong',
+      'b',
+      'em',
+      'i',
+      'u',
+      's',
+      'a',
+      'span',
+      'div',
+      'sup',
+      'sub',
+      'dl',
+      'dt',
+      'dd',
+      'img',
+      'figure',
+      'figcaption',
+    ],
+    allowedAttributes: {
+      h2: ['id'],
+      h3: ['id'],
+      h4: ['id'],
+      a: ['href', 'title', 'target', 'rel'],
+      img: ['src', 'alt', 'width', 'height'],
+      th: ['colspan', 'rowspan', 'scope'],
+      td: ['colspan', 'rowspan'],
+    },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesByTag: {
+      img: ['http', 'https'],
+    },
+    allowProtocolRelative: false,
+    transformTags: {
+      a: (tagName, attribs) => {
+        const href = attribs.href || '';
+        const isExternal = /^https?:\/\//i.test(href) && !href.startsWith(SITE_URL);
+        if (isExternal) {
+          return {
+            tagName,
+            attribs: {
+              ...attribs,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            },
+          };
+        }
+        return { tagName, attribs };
+      },
+    },
+  });
+}
+
+function stripTags(html: string): string {
+  return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Extracts h2 headings with an `id` (excluding `id="faq"`) from already-sanitized HTML,
+ * builds a Table of Contents block, and inserts it right after the Key takeaways list
+ * (or at the top of the sanitized HTML if no Key takeaways section is present).
+ */
+export function injectTableOfContents(sanitizedHtml: string): string {
+  const tocItems: Array<{ id: string; text: string }> = [];
+  const h2Regex = /<h2\b[^>]*\bid=(?:"([^"]+)"|'([^']+)')[^>]*>([\s\S]*?)<\/h2>/gi;
+
+  let match: RegExpExecArray | null;
+  while ((match = h2Regex.exec(sanitizedHtml)) !== null) {
+    const id = (match[1] || match[2] || '').trim();
+    const text = stripTags(match[3] || '');
+    if (!id || id.toLowerCase() === 'faq' || !text) continue;
+    tocItems.push({ id, text });
+  }
+
+  if (tocItems.length === 0) {
+    return sanitizedHtml;
+  }
+
+  const tocLinks = tocItems
+    .map(
+      (item) =>
+        `<li><a href="#${escapeHtml(item.id)}">${item.text}</a></li>`
+    )
+    .join('\n      ');
+
+  const tocHtml = `<nav class="blog-toc" aria-label="Table of contents">
+    <h2>Table of contents</h2>
+    <ol>
+      ${tocLinks}
+    </ol>
+  </nav>`;
+
+  const takeawaysRegex =
+    /(<h2\b[^>]*>\s*Key takeaways\s*<\/h2>\s*(?:<ul\b[^>]*>[\s\S]*?<\/ul>|<ol\b[^>]*>[\s\S]*?<\/ol>))/i;
+
+  if (takeawaysRegex.test(sanitizedHtml)) {
+    return sanitizedHtml.replace(takeawaysRegex, `$1\n${tocHtml}`);
+  }
+
+  return `${tocHtml}\n${sanitizedHtml}`;
+}
+
+interface PageShellOptions {
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  ogType?: 'website' | 'article';
+  extraJsonLd?: Record<string, unknown> | null;
+  bodyHtml: string;
+  showBlogNavLink?: boolean;
+}
+
+function renderShell(opts: PageShellOptions): string {
+  const ogType = opts.ogType || 'website';
+  const extraJsonLdScript =
+    opts.extraJsonLd && Object.keys(opts.extraJsonLd).length > 0
+      ? `\n  <script type="application/ld+json">${serializeJsonLd(opts.extraJsonLd)}</script>`
+      : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(opts.title)}</title>
+  <meta name="description" content="${escapeHtml(opts.description)}">
+  <link rel="canonical" href="${escapeHtml(opts.canonicalUrl)}">
+  <meta property="og:title" content="${escapeHtml(opts.title)}">
+  <meta property="og:description" content="${escapeHtml(opts.description)}">
+  <meta property="og:type" content="${ogType}">
+  <meta property="og:url" content="${escapeHtml(opts.canonicalUrl)}">
+  <meta property="og:site_name" content="Our Digital Dwelling">
+  <script type="application/ld+json">${serializeJsonLd(ORG_JSON_LD)}</script>${extraJsonLdScript}
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='black'/%3E%3Cpath d='m7 13 9-7 9 7v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-4' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpolyline points='13 26 13 16 19 16 19 26' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        if (saved === null ? true : saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --accent-border: #c7d2fe;
+      --code-bg: #f1f5f9;
+      --header-bg: rgba(255, 255, 255, 0.85);
+    }
+
+    html.dark {
+      --bg: #000000;
+      --bg-subtle: #0a0a0a;
+      --surface: #111111;
+      --border: #262626;
+      --text: #fafafa;
+      --text-muted: #a3a3a3;
+      --text-soft: #737373;
+      --accent: #4adb17;
+      --accent-hover: #3cae12;
+      --accent-soft: rgba(74, 219, 23, 0.1);
+      --accent-border: rgba(74, 219, 23, 0.3);
+      --code-bg: #171717;
+      --header-bg: rgba(0, 0, 0, 0.85);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+    }
+    .header-inner {
+      max-width: 80rem;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.625rem;
+      color: var(--text);
+      font-weight: 900;
+      font-size: 1.125rem;
+      letter-spacing: -0.025em;
+      text-transform: uppercase;
+    }
+    .brand:hover { color: var(--text); }
+    .brand-icon {
+      background: var(--accent);
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-accent { color: var(--accent); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .nav-link {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .nav-link:hover, .nav-link.active { color: var(--accent); }
+    .theme-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .cta-btn {
+      background: var(--accent);
+      color: #ffffff;
+      padding: 0.55rem 1.15rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 800;
+    }
+    .cta-btn:hover { background: var(--accent-hover); color: #ffffff; }
+
+    .site-main {
+      flex: 1;
+      width: 100%;
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem 5rem;
+    }
+
+    .blog-index-header {
+      margin-bottom: 2.75rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .blog-index-header h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 5vw, 3.25rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+    .empty-state {
+      color: var(--text-muted);
+      font-size: 1.0625rem;
+      padding: 2rem 0;
+    }
+
+    .article-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .article-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 1.5rem 1.75rem;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .article-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .article-card-title {
+      display: block;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.3;
+      color: var(--text);
+      margin-bottom: 0.625rem;
+    }
+    .article-card-title:hover { color: var(--accent); }
+    .article-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+    .meta-dot { opacity: 0.45; }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 1.75rem;
+    }
+    .back-link:hover { color: var(--accent); }
+
+    .post-header {
+      margin-bottom: 2.25rem;
+      padding-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .post-header h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      font-weight: 900;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      color: var(--text);
+    }
+    .blog-hero-img {
+      width: 100%;
+      height: auto;
+      border-radius: 1.25rem;
+      margin: 0 0 2rem;
+      display: block;
+      border: 1px solid var(--border);
+    }
+
+    .blog-toc {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+    .blog-toc h2 {
+      margin: 0 0 0.75rem !important;
+      padding: 0 !important;
+      border: none !important;
+      font-size: 0.8125rem !important;
+      font-weight: 900 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+    }
+    .blog-toc ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .blog-toc li {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .blog-toc a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .blog-toc a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .prose {
+      font-size: 1.0625rem;
+      line-height: 1.78;
+      color: var(--text);
+    }
+    .prose h2 {
+      margin: 2.75rem 0 1rem;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      scroll-margin-top: 5.5rem;
+      color: var(--text);
+    }
+    .prose h3 {
+      margin: 2rem 0 0.75rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.35;
+      scroll-margin-top: 5.5rem;
+      color: var(--text);
+    }
+    .prose h4 {
+      margin: 1.5rem 0 0.5rem;
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .prose p {
+      margin: 0 0 1.25rem;
+      color: var(--text-muted);
+    }
+    .prose strong { color: var(--text); font-weight: 700; }
+    .prose a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .prose a:hover { color: var(--accent-hover); }
+    .prose ul, .prose ol {
+      margin: 0 0 1.5rem;
+      padding-left: 1.5rem;
+      color: var(--text-muted);
+    }
+    .prose li {
+      margin-bottom: 0.5rem;
+    }
+    .prose blockquote {
+      margin: 1.75rem 0;
+      padding: 1rem 1.25rem;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 0.75rem 0.75rem 0;
+      color: var(--text);
+    }
+    .prose blockquote p:last-child { margin-bottom: 0; }
+    .prose code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.375rem;
+      color: var(--text);
+    }
+    .prose pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0.875rem;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+    }
+    .prose pre code { background: transparent; padding: 0; }
+    .prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.75rem 0;
+      font-size: 0.9375rem;
+      display: block;
+      overflow-x: auto;
+    }
+    .prose th, .prose td {
+      border: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    .prose th {
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .prose td { color: var(--text-muted); }
+    .prose hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2.5rem 0;
+    }
+
+    .not-found {
+      text-align: center;
+      padding: 4rem 1rem;
+    }
+    .not-found h1 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin: 0 0 1rem;
+    }
+    .not-found p {
+      color: var(--text-muted);
+      margin: 0 0 2rem;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      color: var(--text-soft);
+      font-size: 0.875rem;
+    }
+    .footer-inner {
+      max-width: 80rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+    .footer-links a { color: var(--text-soft); font-weight: 600; }
+    .footer-links a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </span>
+        <span>Our Digital <span class="brand-accent">Dwelling</span></span>
+      </a>
+      <nav class="nav-actions" aria-label="Main navigation">
+        <a href="/" class="nav-link">Home</a>
+        ${opts.showBlogNavLink !== false ? '<a href="/blog" class="nav-link active">Blog</a>' : ''}
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <a href="/" class="cta-btn">Start Free Trial</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="site-main">
+    ${opts.bodyHtml}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>&copy; ${new Date().getUTCFullYear()} Our Digital Dwelling Inc. &middot; Professional Grade Virtual Staging</div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/blog">Blog</a>
+        <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://facebook.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer">YouTube</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('theme-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+export function renderBlogIndexPage(articles: HeyCatchArticleSummary[]): string {
+  const listHtml =
+    articles.length === 0
+      ? `<p class="empty-state">No articles yet.</p>`
+      : `<ul class="article-list">
+      ${articles
+        .map((article) => {
+          const href = `/blog/${encodeURIComponent(article.slug)}`;
+          const dateLabel = formatDate(article.published);
+          const readLabel =
+            typeof article.read_time === 'number' && article.read_time > 0
+              ? `${article.read_time} min read`
+              : '';
+          return `<li class="article-card">
+        <a href="${href}" class="article-card-title">${escapeHtml(article.title)}</a>
+        <div class="article-meta">
+          ${dateLabel ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>` : ''}
+          ${dateLabel && readLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
+          ${readLabel ? `<span>${escapeHtml(readLabel)}</span>` : ''}
+        </div>
+      </li>`;
+        })
+        .join('\n      ')}
+    </ul>`;
+
+  const bodyHtml = `
+    <div class="blog-index-header">
+      <h1>Blog</h1>
+    </div>
+    ${listHtml}
+  `;
+
+  return renderShell({
+    title: 'Blog - Our Digital Dwelling',
+    description:
+      'Real estate virtual staging and listing photography guides from Our Digital Dwelling: decluttering, interior styling, twilight conversions, and MLS tips.',
+    canonicalUrl: `${SITE_URL}/blog`,
+    ogType: 'website',
+    bodyHtml,
+    showBlogNavLink: articles.length > 0,
+  });
+}
+
+export function renderBlogPostPage(article: HeyCatchArticle): string {
+  const canonicalUrl = `${SITE_URL}/blog/${encodeURIComponent(article.slug)}`;
+
+  let articleJsonLd: Record<string, unknown> | null = null;
+  if (
+    article.jsonLd &&
+    typeof article.jsonLd === 'object' &&
+    !Array.isArray(article.jsonLd) &&
+    Object.keys(article.jsonLd).length > 0
+  ) {
+    articleJsonLd = { ...article.jsonLd };
+    if (!articleJsonLd.url) {
+      articleJsonLd.url = canonicalUrl;
+      articleJsonLd.mainEntityOfPage = canonicalUrl;
+    }
+  }
+
+  const sanitized = sanitizeArticleHtml(article.content_html || '');
+  const contentWithToc = injectTableOfContents(sanitized);
+
+  const dateLabel = formatDate(article.published);
+  const readLabel =
+    typeof article.read_time === 'number' && article.read_time > 0
+      ? `${article.read_time} min read`
+      : '';
+
+  const lang = (article.language || '').trim();
+  const baseLang = lang.toLowerCase().split('-')[0];
+  const langAttr = lang && baseLang !== 'en' ? ` lang="${escapeHtml(lang)}"` : '';
+  const dirAttr = baseLang && RTL_LANGS.has(baseLang) ? ' dir="rtl"' : '';
+
+  const heroCandidate = (article.hero_image_url || article.featured_image || '').trim();
+  const heroHtml = /^https?:\/\//i.test(heroCandidate)
+    ? `<img src="${escapeHtml(heroCandidate)}" alt="${escapeHtml(article.title)}" class="blog-hero-img" />`
+    : '';
+
+  const bodyHtml = `
+    <a href="/blog" class="back-link">&larr; Back to Blog</a>
+    <article${langAttr}${dirAttr}>
+      <header class="post-header">
+        <h1>${escapeHtml(article.title)}</h1>
+        <div class="article-meta">
+          ${dateLabel ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>` : ''}
+          ${dateLabel && readLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
+          ${readLabel ? `<span>${escapeHtml(readLabel)}</span>` : ''}
+        </div>
+      </header>
+      ${heroHtml}
+      <div class="prose">
+        ${contentWithToc}
+      </div>
+    </article>
+  `;
+
+  return renderShell({
+    title: article.title,
+    description: article.meta_description || '',
+    canonicalUrl,
+    ogType: 'article',
+    extraJsonLd: articleJsonLd,
+    bodyHtml,
+    showBlogNavLink: true,
+  });
+}
+
+export function renderBlogNotFoundPage(): string {
+  const bodyHtml = `
+    <div class="not-found">
+      <h1>Article not found</h1>
+      <p>The article you are looking for does not exist or may have been moved.</p>
+      <a href="/blog" class="cta-btn">Return to Blog</a>
+    </div>
+  `;
+
+  return renderShell({
+    title: 'Article Not Found - Our Digital Dwelling',
+    description: 'The requested blog article could not be found on Our Digital Dwelling.',
+    canonicalUrl: `${SITE_URL}/blog`,
+    ogType: 'website',
+    bodyHtml,
+    showBlogNavLink: true,
+  });
+}
