@@ -1835,7 +1835,7 @@ const App: React.FC = () => {
                 Our Digital Dwelling
               </h1>
               <p className="text-xl text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed font-medium">
-                Can handle the most common Realtor® requested photo fixes for you - no special computer or editing skills required!
+                Our Digital Dwelling is a virtual staging and real estate photo editing platform that handles the most common Realtor® requested photo fixes — no special computer or editing skills required.
               </p>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
