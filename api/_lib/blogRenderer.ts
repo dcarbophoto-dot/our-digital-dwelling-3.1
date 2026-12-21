@@ -1,5 +1,10 @@
-import sanitizeHtml from 'sanitize-html';
+import sanitizeHtmlPkg from 'sanitize-html';
 import { HeyCatchArticle, HeyCatchArticleSummary, SITE_URL } from './heycatch.js';
+
+const sanitizeHtml: typeof sanitizeHtmlPkg =
+  typeof sanitizeHtmlPkg === 'function'
+    ? sanitizeHtmlPkg
+    : ((sanitizeHtmlPkg as unknown as { default: typeof sanitizeHtmlPkg }).default ?? sanitizeHtmlPkg);
 
 const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur']);
 
