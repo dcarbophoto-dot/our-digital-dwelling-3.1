@@ -15,7 +15,7 @@ const UserGuide: React.FC<UserGuideProps> = ({ onClose }) => {
               <span className="w-2 h-2 bg-indigo-600 dark:bg-indigo-400 rounded-full animate-pulse"></span>
               <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Master Class</span>
             </div>
-            <h1 className="text-5xl font-black tracking-tighter text-slate-900 dark:text-white mb-4">The Complete Guide to <br/>Virtual Staging</h1>
+            <h2 className="text-5xl font-black tracking-tighter text-slate-900 dark:text-white mb-4">The Complete Guide to <br/>Virtual Staging</h2>
             <p className="text-xl text-slate-500 dark:text-slate-400 leading-relaxed">Everything you need to know to transform empty listings into sold properties using Our Digital Dwelling.</p>
           </div>
           <div className="flex gap-3 print:hidden">

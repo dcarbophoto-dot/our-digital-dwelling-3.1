@@ -9,7 +9,7 @@ const ContactUs: React.FC<ContactUsProps> = ({ onClose }) => {
     <div className="fixed inset-0 z-[200] bg-white dark:bg-slate-950 overflow-y-auto custom-scrollbar">
       <div className="max-w-4xl mx-auto px-6 py-16">
         <div className="flex justify-between items-center mb-12">
-          <h1 className="text-4xl font-black tracking-tight text-slate-900 dark:text-white">Contact Us</h1>
+          <h2 className="text-4xl font-black tracking-tight text-slate-900 dark:text-white">Contact Us</h2>
           <button 
             onClick={onClose}
             className="p-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-600 dark:text-slate-400"

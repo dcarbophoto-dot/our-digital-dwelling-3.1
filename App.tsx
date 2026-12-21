@@ -1529,6 +1529,7 @@ const App: React.FC = () => {
   if (authLoading || !isStorageReady) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <h1 className="sr-only">Our Digital Dwelling</h1>
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
@@ -2273,7 +2274,7 @@ const App: React.FC = () => {
             >
                 {/* ... existing sidebar ... */}
               <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest truncate pr-2">{activeProject?.name || "No Project"}</p>
+                <h1 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest truncate pr-2">{activeProject?.name || "No Project"}</h1>
                 <button 
                   onClick={() => {
                     setCurrentProjectId(null);
