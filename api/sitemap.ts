@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchAllArticles, SITE_URL } from './_lib/heycatch.js';
 import { getActiveTopics } from './_lib/blogTopics.js';
+import { BLOG_AUTHORS, resolveArticleAuthor } from './_lib/blogAuthor.js';
 import { SITE_LASTMOD } from './_lib/siteMeta.js';
 
 function escapeXml(value: string): string {
@@ -46,6 +47,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   for (const { topic, latestMod } of activeTopics) {
     const loc = `${SITE_URL}/blog/topic/${encodeURIComponent(topic.slug)}`;
     entries.push(buildUrlEntry(loc, latestMod || newestBlogMod || SITE_LASTMOD));
+  }
+
+  // Active author profile pages (only authors with at least one published article)
+  for (const author of BLOG_AUTHORS) {
+    const authored = articles.filter((a) => resolveArticleAuthor(a).slug === author.slug);
+    if (authored.length === 0) continue;
+    const authorMod = authored.reduce<string>((latest, a) => {
+      const candidate = (a.updated || a.published || '').trim();
+      if (!candidate) return latest;
+      return !latest || candidate > latest ? candidate : latest;
+    }, '');
+    entries.push(buildUrlEntry(author.url, authorMod || newestBlogMod || SITE_LASTMOD));
   }
 
   // Every published article (all pages fetched via offset += 50)

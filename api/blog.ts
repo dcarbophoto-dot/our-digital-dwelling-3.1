@@ -1,7 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchAllArticles, fetchArticleBySlug } from './_lib/heycatch.js';
 import { getActiveTopics, selectRelatedArticles } from './_lib/blogTopics.js';
+import { getAuthorBySlug, resolveArticleAuthor } from './_lib/blogAuthor.js';
 import {
+  renderBlogAuthorPage,
   renderBlogIndexPage,
   renderBlogNotFoundPage,
   renderBlogPostPage,
@@ -14,6 +16,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).send('Method Not Allowed');
   }
 
+  const rawAuthor = Array.isArray(req.query.author) ? req.query.author[0] : req.query.author;
+  const authorSlug = typeof rawAuthor === 'string' ? rawAuthor.trim().toLowerCase() : '';
+
   const rawTopic = Array.isArray(req.query.topic) ? req.query.topic[0] : req.query.topic;
   const topicSlug = typeof rawTopic === 'string' ? rawTopic.trim().toLowerCase() : '';
 
@@ -21,6 +26,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const slug = typeof rawSlug === 'string' ? rawSlug.trim() : '';
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+
+  if (authorSlug) {
+    const author = getAuthorBySlug(authorSlug);
+    const { articles } = await fetchAllArticles();
+    const activeTopics = getActiveTopics(articles);
+    if (!author) {
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=30');
+      return res.status(404).send(renderBlogNotFoundPage(activeTopics));
+    }
+    const authorArticles = articles.filter((a) => resolveArticleAuthor(a).slug === author.slug);
+    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=60');
+    return res.status(200).send(renderBlogAuthorPage(author, authorArticles, activeTopics));
+  }
 
   if (topicSlug) {
     const { articles } = await fetchAllArticles();

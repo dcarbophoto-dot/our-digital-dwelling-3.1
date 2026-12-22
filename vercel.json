@@ -73,6 +73,14 @@
       "destination": "/api/blog?slug=:slug"
     },
     {
+      "source": "/author/:author",
+      "destination": "/api/blog?author=:author"
+    },
+    {
+      "source": "/author/:author/",
+      "destination": "/api/blog?author=:author"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     }

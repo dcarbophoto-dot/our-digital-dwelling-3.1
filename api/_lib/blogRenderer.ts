@@ -6,6 +6,7 @@ import {
   classifyArticleTopic,
   getActiveTopics,
 } from './blogTopics.js';
+import { BlogAuthor, resolveArticleAuthor } from './blogAuthor.js';
 
 const sanitizeHtml: typeof sanitizeHtmlPkg =
   typeof sanitizeHtmlPkg === 'function'
@@ -270,6 +271,7 @@ interface PageShellOptions {
   description: string;
   canonicalUrl: string;
   ogType?: 'website' | 'article';
+  authorName?: string;
   extraJsonLd?: Array<Record<string, unknown> | null> | Record<string, unknown> | null;
   bodyHtml: string;
   showBlogNavLink?: boolean;
@@ -310,7 +312,7 @@ function renderShell(opts: PageShellOptions): string {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(opts.title)}</title>
-  <meta name="description" content="${escapeHtml(opts.description)}">
+  <meta name="description" content="${escapeHtml(opts.description)}">${opts.authorName ? `\n  <meta name="author" content="${escapeHtml(opts.authorName)}">` : ''}
   <link rel="canonical" href="${escapeHtml(opts.canonicalUrl)}">
   <meta property="og:title" content="${escapeHtml(opts.title)}">
   <meta property="og:description" content="${escapeHtml(opts.description)}">
@@ -673,12 +675,26 @@ function renderShell(opts: PageShellOptions): string {
       border-bottom: 1px solid var(--border);
     }
     .post-header h1 {
-      margin: 0 0 1rem;
+      margin: 0 0 0.85rem;
       font-size: clamp(2rem, 4.5vw, 3rem);
       font-weight: 900;
       letter-spacing: -0.035em;
       line-height: 1.12;
       color: var(--text);
+    }
+    .byline {
+      margin: 0 0 0.9rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .byline a {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .byline a:hover {
+      color: var(--accent);
+      text-decoration: underline;
     }
     .blog-hero-img {
       width: 100%;
@@ -1017,8 +1033,17 @@ export function renderBlogPostPage(
   const topic = classifyArticleTopic(article);
   const topicHref = `/blog/topic/${encodeURIComponent(topic.slug)}`;
   const topicUrl = `${SITE_URL}${topicHref}`;
+  const author = resolveArticleAuthor(article);
 
-  let articleJsonLd: Record<string, unknown> | null = null;
+  const authorSchema: Record<string, unknown> = {
+    '@type': 'Person',
+    name: author.name,
+    url: author.url,
+    ...(author.jobTitle ? { jobTitle: author.jobTitle } : {}),
+    ...(author.sameAs && author.sameAs.length > 0 ? { sameAs: author.sameAs } : {}),
+  };
+
+  let articleJsonLd: Record<string, unknown>;
   if (
     article.jsonLd &&
     typeof article.jsonLd === 'object' &&
@@ -1030,6 +1055,29 @@ export function renderBlogPostPage(
       articleJsonLd.url = canonicalUrl;
       articleJsonLd.mainEntityOfPage = canonicalUrl;
     }
+    articleJsonLd.author = authorSchema;
+  } else {
+    articleJsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: article.title,
+      description: article.meta_description || '',
+      ...(article.published ? { datePublished: article.published } : {}),
+      ...(article.updated || article.published
+        ? { dateModified: article.updated || article.published }
+        : {}),
+      url: canonicalUrl,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+      author: authorSchema,
+      publisher: {
+        '@type': 'Organization',
+        name: 'Our Digital Dwelling',
+        url: SITE_URL,
+      },
+    };
   }
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
@@ -1085,6 +1133,7 @@ export function renderBlogPostPage(
     <article${langAttr}${dirAttr}>
       <header class="post-header">
         <h1>${escapeHtml(article.title)}</h1>
+        <p class="byline">By <a href="${escapeHtml(author.url)}" rel="author">${escapeHtml(author.name)}</a></p>
         <div class="article-meta">
           <a href="${topicHref}" class="topic-badge">${escapeHtml(topic.name)}</a>
           ${dateLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
@@ -1106,11 +1155,70 @@ export function renderBlogPostPage(
     description: article.meta_description || '',
     canonicalUrl,
     ogType: 'article',
+    authorName: author.name,
     extraJsonLd: [articleJsonLd, breadcrumbJsonLd],
     bodyHtml,
     showBlogNavLink: true,
     activeTopics,
     activeNavSlug: topic.slug,
+  });
+}
+
+export function renderBlogAuthorPage(
+  author: BlogAuthor,
+  authorArticles: HeyCatchArticleSummary[],
+  activeTopics: ActiveBlogTopic[]
+): string {
+  const canonicalUrl = author.url;
+  const breadcrumbsHtml = renderBreadcrumbs([
+    { name: 'Home', href: '/' },
+    { name: 'Blog', href: '/blog' },
+    { name: author.name },
+  ]);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Home', url: `${SITE_URL}/` },
+    { name: 'Blog', url: `${SITE_URL}/blog` },
+    { name: author.name, url: canonicalUrl },
+  ]);
+  const profileJsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: canonicalUrl,
+    mainEntity: {
+      '@type': 'Person',
+      name: author.name,
+      url: canonicalUrl,
+      description: author.bio,
+      ...(author.jobTitle ? { jobTitle: author.jobTitle } : {}),
+      ...(author.sameAs && author.sameAs.length > 0 ? { sameAs: author.sameAs } : {}),
+      worksFor: {
+        '@type': 'Organization',
+        name: 'Our Digital Dwelling',
+        url: SITE_URL,
+      },
+    },
+  };
+
+  const bodyHtml = `
+    ${breadcrumbsHtml}
+    <header class="blog-index-header">
+      <h1>${escapeHtml(author.name)}</h1>
+      ${author.bio ? `<p class="topic-intro">${escapeHtml(author.bio)}</p>` : ''}
+    </header>
+    ${renderArticleCards(authorArticles)}
+  `;
+
+  return renderShell({
+    title: `${author.name} - Author - Our Digital Dwelling`,
+    description: `${author.name} — articles on virtual staging, exterior photo editing, and real estate listing photography at Our Digital Dwelling.`,
+    canonicalUrl,
+    ogType: 'website',
+    authorName: author.name,
+    extraJsonLd: [profileJsonLd, breadcrumbJsonLd],
+    bodyHtml,
+    showBlogNavLink: true,
+    activeTopics,
+    activeNavSlug: 'blog',
   });
 }
 
