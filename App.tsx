@@ -49,24 +49,6 @@ const App: React.FC = () => {
   const [showContactUs, setShowContactUs] = useState(false);
   const [showUserGuide, setShowUserGuide] = useState(false);
   const [showFreeTrialPromo, setShowFreeTrialPromo] = useState(false);
-  const [hasBlogArticles, setHasBlogArticles] = useState(false);
-
-  useEffect(() => {
-    const key = import.meta.env.VITE_HEYCATCH_API_KEY || 'hck_lv_063757a657fc3acdb7a063a6';
-    const base = (import.meta.env.VITE_HEYCATCH_API_BASE || 'https://api.heycatch.ai/v1').replace(/\/+$/, '');
-    let cancelled = false;
-    fetch(`${base}/articles?key=${encodeURIComponent(key)}&limit=1`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data && typeof data.total === 'number' && data.total > 0) {
-          setHasBlogArticles(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   
   // Forgot Password State
   const [isForgotPasswordView, setIsForgotPasswordView] = useState(false);
@@ -1813,9 +1795,10 @@ const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-             {hasBlogArticles && (
+             <nav aria-label="Main navigation" className="flex items-center gap-3">
                <a href="/blog" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
-             )}
+               <a href="/blog/topic/exterior-photo-editing" className="hidden xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Exterior &amp; Photo Editing</a>
+             </nav>
              <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
              <button onClick={handleToggleDarkMode} className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
                {(isDarkMode || isChristmasMode) ? <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
@@ -2155,9 +2138,7 @@ const App: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          {hasBlogArticles && (
-            <a href="/blog" className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
-          )}
+          <a href="/blog" className="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
           {items.length > 0 && (
             <>
               {selectedIds.size > 0 && (

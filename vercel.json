@@ -61,6 +61,14 @@
       "destination": "/api/blog"
     },
     {
+      "source": "/blog/topic/:topic",
+      "destination": "/api/blog?topic=:topic"
+    },
+    {
+      "source": "/blog/topic/:topic/",
+      "destination": "/api/blog?topic=:topic"
+    },
+    {
       "source": "/blog/:slug",
       "destination": "/api/blog?slug=:slug"
     },

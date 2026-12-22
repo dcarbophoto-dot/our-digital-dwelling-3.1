@@ -1,5 +1,11 @@
 import sanitizeHtmlPkg from 'sanitize-html';
 import { HeyCatchArticle, HeyCatchArticleSummary, SITE_URL } from './heycatch.js';
+import {
+  ActiveBlogTopic,
+  BlogTopic,
+  classifyArticleTopic,
+  getActiveTopics,
+} from './blogTopics.js';
 
 const sanitizeHtml: typeof sanitizeHtmlPkg =
   typeof sanitizeHtmlPkg === 'function'
@@ -172,22 +178,131 @@ export function injectTableOfContents(sanitizedHtml: string): string {
   return `${tocHtml}\n${sanitizedHtml}`;
 }
 
+interface BreadcrumbItem {
+  name: string;
+  href?: string;
+}
+
+function renderBreadcrumbs(items: BreadcrumbItem[]): string {
+  const listItems = items
+    .map((item, idx) => {
+      const isLast = idx === items.length - 1;
+      if (!isLast && item.href) {
+        return `<li><a href="${escapeHtml(item.href)}">${escapeHtml(item.name)}</a></li>`;
+      }
+      return `<li aria-current="page">${escapeHtml(item.name)}</li>`;
+    })
+    .join('\n      ');
+
+  return `<nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      ${listItems}
+    </ol>
+  </nav>`;
+}
+
+function buildBreadcrumbJsonLd(items: Array<{ name: string; url: string }>): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+function renderArticleCards(articles: HeyCatchArticleSummary[]): string {
+  if (articles.length === 0) {
+    return `<p class="empty-state">No articles yet.</p>`;
+  }
+
+  return `<ul class="article-list">
+      ${articles
+        .map((article) => {
+          const href = `/blog/${encodeURIComponent(article.slug)}`;
+          const dateLabel = formatDate(article.published);
+          const readLabel =
+            typeof article.read_time === 'number' && article.read_time > 0
+              ? `${article.read_time} min read`
+              : '';
+          const topic = classifyArticleTopic(article);
+          const topicHref = `/blog/topic/${encodeURIComponent(topic.slug)}`;
+          return `<li class="article-card">
+        <a href="${href}" class="article-card-title">${escapeHtml(article.title)}</a>
+        <div class="article-meta">
+          <a href="${topicHref}" class="topic-badge">${escapeHtml(topic.name)}</a>
+          ${dateLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
+          ${dateLabel ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>` : ''}
+          ${dateLabel && readLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
+          ${readLabel ? `<span>${escapeHtml(readLabel)}</span>` : ''}
+        </div>
+      </li>`;
+        })
+        .join('\n      ')}
+    </ul>`;
+}
+
+function renderTopicNav(activeTopics: ActiveBlogTopic[], currentTopicSlug?: string): string {
+  if (activeTopics.length === 0) return '';
+
+  const allActiveClass = !currentTopicSlug ? ' active' : '';
+  const allAriaCurrent = !currentTopicSlug ? ' aria-current="page"' : '';
+  const topicLinks = activeTopics
+    .map(({ topic, articles }) => {
+      const isActive = currentTopicSlug === topic.slug;
+      const activeClass = isActive ? ' active' : '';
+      const ariaCurrent = isActive ? ' aria-current="page"' : '';
+      return `<a href="/blog/topic/${encodeURIComponent(topic.slug)}" class="topic-pill${activeClass}"${ariaCurrent}>${escapeHtml(topic.name)} (${articles.length})</a>`;
+    })
+    .join('\n      ');
+
+  return `<nav class="topic-nav" aria-label="Topics">
+      <a href="/blog" class="topic-pill${allActiveClass}"${allAriaCurrent}>All articles</a>
+      ${topicLinks}
+    </nav>`;
+}
+
 interface PageShellOptions {
   title: string;
   description: string;
   canonicalUrl: string;
   ogType?: 'website' | 'article';
-  extraJsonLd?: Record<string, unknown> | null;
+  extraJsonLd?: Array<Record<string, unknown> | null> | Record<string, unknown> | null;
   bodyHtml: string;
   showBlogNavLink?: boolean;
+  activeTopics?: ActiveBlogTopic[];
+  activeNavSlug?: string;
 }
 
 function renderShell(opts: PageShellOptions): string {
   const ogType = opts.ogType || 'website';
-  const extraJsonLdScript =
-    opts.extraJsonLd && Object.keys(opts.extraJsonLd).length > 0
-      ? `\n  <script type="application/ld+json">${serializeJsonLd(opts.extraJsonLd)}</script>`
-      : '';
+  const extraList = Array.isArray(opts.extraJsonLd)
+    ? opts.extraJsonLd
+    : opts.extraJsonLd
+      ? [opts.extraJsonLd]
+      : [];
+  const extraJsonLdScript = extraList
+    .filter((obj): obj is Record<string, unknown> => Boolean(obj && Object.keys(obj).length > 0))
+    .map((obj) => `\n  <script type="application/ld+json">${serializeJsonLd(obj)}</script>`)
+    .join('');
+
+  const activeTopics = opts.activeTopics || [];
+  const activeNavSlug = opts.activeNavSlug || 'blog';
+  const topicNavLinks = activeTopics
+    .map(({ topic }) => {
+      const activeClass = activeNavSlug === topic.slug ? ' active' : '';
+      return `<a href="/blog/topic/${encodeURIComponent(topic.slug)}" class="nav-link${activeClass}">${escapeHtml(topic.name)}</a>`;
+    })
+    .join('\n        ');
+  const footerTopicLinks = activeTopics
+    .map(
+      ({ topic }) =>
+        `<a href="/blog/topic/${encodeURIComponent(topic.slug)}">${escapeHtml(topic.name)}</a>`
+    )
+    .join('\n        ');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -294,9 +409,10 @@ function renderShell(opts: PageShellOptions): string {
       max-width: 80rem;
       margin: 0 auto;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.75rem 1rem;
     }
     .brand {
       display: inline-flex;
@@ -320,8 +436,9 @@ function renderShell(opts: PageShellOptions): string {
     .brand-accent { color: var(--accent); }
     .nav-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 1rem;
+      gap: 0.75rem 1rem;
     }
     .nav-link {
       font-size: 0.875rem;
@@ -371,6 +488,127 @@ function renderShell(opts: PageShellOptions): string {
       font-weight: 900;
       letter-spacing: -0.04em;
       line-height: 1.1;
+    }
+    .topic-intro {
+      margin: 0.9rem 0 0;
+      color: var(--text-muted);
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      max-width: 44rem;
+    }
+    .breadcrumbs {
+      margin-bottom: 1.5rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+    .breadcrumbs ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0;
+    }
+    .breadcrumbs li {
+      display: inline-flex;
+      align-items: center;
+    }
+    .breadcrumbs li + li::before {
+      content: "/";
+      margin: 0 0.5rem;
+      opacity: 0.45;
+      color: var(--text-soft);
+    }
+    .breadcrumbs a {
+      color: var(--text-muted);
+    }
+    .breadcrumbs a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .breadcrumbs li[aria-current="page"] {
+      color: var(--text);
+    }
+    .topic-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .topic-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.4rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .topic-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .topic-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .topic-badge {
+      display: inline-flex;
+      align-items: center;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .topic-badge:hover {
+      text-decoration: underline;
+    }
+    .related-articles {
+      margin-top: 3rem;
+      padding: 1.5rem 1.75rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+    }
+    .related-articles h2 {
+      margin: 0 0 0.9rem;
+      font-size: 0.8125rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+    }
+    .related-articles ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .related-articles li {
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .related-articles li:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+    .related-articles a {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+      display: inline-block;
+    }
+    .related-articles a:hover {
+      color: var(--accent);
+      text-decoration: underline;
     }
     .empty-state {
       color: var(--text-muted);
@@ -640,7 +878,8 @@ function renderShell(opts: PageShellOptions): string {
       </a>
       <nav class="nav-actions" aria-label="Main navigation">
         <a href="/" class="nav-link">Home</a>
-        ${opts.showBlogNavLink !== false ? '<a href="/blog" class="nav-link active">Blog</a>' : ''}
+        ${opts.showBlogNavLink !== false ? `<a href="/blog" class="nav-link${activeNavSlug === 'blog' ? ' active' : ''}">Blog</a>` : ''}
+        ${topicNavLinks}
         <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
@@ -659,6 +898,7 @@ function renderShell(opts: PageShellOptions): string {
       <div class="footer-links">
         <a href="/">Home</a>
         <a href="/blog">Blog</a>
+        ${footerTopicLinks}
         <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Instagram</a>
         <a href="https://facebook.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Facebook</a>
         <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer">YouTube</a>
@@ -681,34 +921,24 @@ function renderShell(opts: PageShellOptions): string {
 }
 
 export function renderBlogIndexPage(articles: HeyCatchArticleSummary[]): string {
-  const listHtml =
-    articles.length === 0
-      ? `<p class="empty-state">No articles yet.</p>`
-      : `<ul class="article-list">
-      ${articles
-        .map((article) => {
-          const href = `/blog/${encodeURIComponent(article.slug)}`;
-          const dateLabel = formatDate(article.published);
-          const readLabel =
-            typeof article.read_time === 'number' && article.read_time > 0
-              ? `${article.read_time} min read`
-              : '';
-          return `<li class="article-card">
-        <a href="${href}" class="article-card-title">${escapeHtml(article.title)}</a>
-        <div class="article-meta">
-          ${dateLabel ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>` : ''}
-          ${dateLabel && readLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
-          ${readLabel ? `<span>${escapeHtml(readLabel)}</span>` : ''}
-        </div>
-      </li>`;
-        })
-        .join('\n      ')}
-    </ul>`;
+  const activeTopics = getActiveTopics(articles);
+  const listHtml = renderArticleCards(articles);
+  const topicNavHtml = renderTopicNav(activeTopics);
+  const breadcrumbsHtml = renderBreadcrumbs([
+    { name: 'Home', href: '/' },
+    { name: 'Blog' },
+  ]);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Home', url: `${SITE_URL}/` },
+    { name: 'Blog', url: `${SITE_URL}/blog` },
+  ]);
 
   const bodyHtml = `
+    ${breadcrumbsHtml}
     <div class="blog-index-header">
       <h1>Blog</h1>
     </div>
+    ${topicNavHtml}
     ${listHtml}
   `;
 
@@ -718,13 +948,75 @@ export function renderBlogIndexPage(articles: HeyCatchArticleSummary[]): string 
       'Real estate virtual staging and listing photography guides from Our Digital Dwelling: decluttering, interior styling, twilight conversions, and MLS tips.',
     canonicalUrl: `${SITE_URL}/blog`,
     ogType: 'website',
+    extraJsonLd: [breadcrumbJsonLd],
     bodyHtml,
     showBlogNavLink: articles.length > 0,
+    activeTopics,
+    activeNavSlug: 'blog',
   });
 }
 
-export function renderBlogPostPage(article: HeyCatchArticle): string {
+export function renderBlogTopicPage(
+  topic: BlogTopic,
+  topicArticles: HeyCatchArticleSummary[],
+  activeTopics: ActiveBlogTopic[]
+): string {
+  const canonicalUrl = `${SITE_URL}/blog/topic/${encodeURIComponent(topic.slug)}`;
+  const breadcrumbsHtml = renderBreadcrumbs([
+    { name: 'Home', href: '/' },
+    { name: 'Blog', href: '/blog' },
+    { name: topic.name },
+  ]);
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Home', url: `${SITE_URL}/` },
+    { name: 'Blog', url: `${SITE_URL}/blog` },
+    { name: topic.name, url: canonicalUrl },
+  ]);
+  const collectionJsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${topic.name} - Our Digital Dwelling`,
+    description: topic.description,
+    url: canonicalUrl,
+    hasPart: topicArticles.map((article) => ({
+      '@type': 'BlogPosting',
+      headline: article.title,
+      url: `${SITE_URL}/blog/${encodeURIComponent(article.slug)}`,
+    })),
+  };
+
+  const bodyHtml = `
+    ${breadcrumbsHtml}
+    <header class="blog-index-header">
+      <h1>${escapeHtml(topic.name)}</h1>
+      <p class="topic-intro">${escapeHtml(topic.description)}</p>
+    </header>
+    ${renderTopicNav(activeTopics, topic.slug)}
+    ${renderArticleCards(topicArticles)}
+  `;
+
+  return renderShell({
+    title: `${topic.name} - Blog - Our Digital Dwelling`,
+    description: topic.description,
+    canonicalUrl,
+    ogType: 'website',
+    extraJsonLd: [collectionJsonLd, breadcrumbJsonLd],
+    bodyHtml,
+    showBlogNavLink: true,
+    activeTopics,
+    activeNavSlug: topic.slug,
+  });
+}
+
+export function renderBlogPostPage(
+  article: HeyCatchArticle,
+  relatedArticles: HeyCatchArticleSummary[] = [],
+  activeTopics: ActiveBlogTopic[] = []
+): string {
   const canonicalUrl = `${SITE_URL}/blog/${encodeURIComponent(article.slug)}`;
+  const topic = classifyArticleTopic(article);
+  const topicHref = `/blog/topic/${encodeURIComponent(topic.slug)}`;
+  const topicUrl = `${SITE_URL}${topicHref}`;
 
   let articleJsonLd: Record<string, unknown> | null = null;
   if (
@@ -739,6 +1031,13 @@ export function renderBlogPostPage(article: HeyCatchArticle): string {
       articleJsonLd.mainEntityOfPage = canonicalUrl;
     }
   }
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Home', url: `${SITE_URL}/` },
+    { name: 'Blog', url: `${SITE_URL}/blog` },
+    { name: topic.name, url: topicUrl },
+    { name: article.title, url: canonicalUrl },
+  ]);
 
   const sanitized = sanitizeArticleHtml(article.content_html || '');
   const contentWithToc = injectTableOfContents(sanitized);
@@ -759,12 +1058,36 @@ export function renderBlogPostPage(article: HeyCatchArticle): string {
     ? `<img src="${escapeHtml(heroCandidate)}" alt="${escapeHtml(article.title)}" class="blog-hero-img" />`
     : '';
 
+  const breadcrumbsHtml = renderBreadcrumbs([
+    { name: 'Home', href: '/' },
+    { name: 'Blog', href: '/blog' },
+    { name: topic.name, href: topicHref },
+    { name: article.title },
+  ]);
+
+  const relatedHtml =
+    relatedArticles.length > 0
+      ? `<aside class="related-articles" aria-label="Related">
+      <h2>Related</h2>
+      <ul>
+        ${relatedArticles
+          .map(
+            (rel) =>
+              `<li><a href="/blog/${encodeURIComponent(rel.slug)}">${escapeHtml(rel.title)}</a></li>`
+          )
+          .join('\n        ')}
+      </ul>
+    </aside>`
+      : '';
+
   const bodyHtml = `
-    <a href="/blog" class="back-link">&larr; Back to Blog</a>
+    ${breadcrumbsHtml}
     <article${langAttr}${dirAttr}>
       <header class="post-header">
         <h1>${escapeHtml(article.title)}</h1>
         <div class="article-meta">
+          <a href="${topicHref}" class="topic-badge">${escapeHtml(topic.name)}</a>
+          ${dateLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
           ${dateLabel ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>` : ''}
           ${dateLabel && readLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
           ${readLabel ? `<span>${escapeHtml(readLabel)}</span>` : ''}
@@ -775,6 +1098,7 @@ export function renderBlogPostPage(article: HeyCatchArticle): string {
         ${contentWithToc}
       </div>
     </article>
+    ${relatedHtml}
   `;
 
   return renderShell({
@@ -782,13 +1106,15 @@ export function renderBlogPostPage(article: HeyCatchArticle): string {
     description: article.meta_description || '',
     canonicalUrl,
     ogType: 'article',
-    extraJsonLd: articleJsonLd,
+    extraJsonLd: [articleJsonLd, breadcrumbJsonLd],
     bodyHtml,
     showBlogNavLink: true,
+    activeTopics,
+    activeNavSlug: topic.slug,
   });
 }
 
-export function renderBlogNotFoundPage(): string {
+export function renderBlogNotFoundPage(activeTopics: ActiveBlogTopic[] = []): string {
   const bodyHtml = `
     <div class="not-found">
       <h1>Article not found</h1>
@@ -804,5 +1130,7 @@ export function renderBlogNotFoundPage(): string {
     ogType: 'website',
     bodyHtml,
     showBlogNavLink: true,
+    activeTopics,
+    activeNavSlug: 'blog',
   });
 }

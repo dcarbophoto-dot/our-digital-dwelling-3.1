@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchAllArticles, SITE_URL } from './_lib/heycatch.js';
+import { getActiveTopics } from './_lib/blogTopics.js';
 import { SITE_LASTMOD } from './_lib/siteMeta.js';
 
 function escapeXml(value: string): string {
@@ -39,6 +40,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return !latest || candidate > latest ? candidate : latest;
   }, '');
   entries.push(buildUrlEntry(`${SITE_URL}/blog`, newestBlogMod || SITE_LASTMOD));
+
+  // Active topic hub pages (only topics with at least one published article)
+  const activeTopics = getActiveTopics(articles);
+  for (const { topic, latestMod } of activeTopics) {
+    const loc = `${SITE_URL}/blog/topic/${encodeURIComponent(topic.slug)}`;
+    entries.push(buildUrlEntry(loc, latestMod || newestBlogMod || SITE_LASTMOD));
+  }
 
   // Every published article (all pages fetched via offset += 50)
   for (const article of articles) {
