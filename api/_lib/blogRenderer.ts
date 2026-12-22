@@ -215,7 +215,10 @@ function buildBreadcrumbJsonLd(items: Array<{ name: string; url: string }>): Rec
   };
 }
 
-function renderArticleCards(articles: HeyCatchArticleSummary[]): string {
+function renderArticleCards(
+  articles: HeyCatchArticleSummary[],
+  opts: { hideTopicBadge?: boolean } = {}
+): string {
   if (articles.length === 0) {
     return `<p class="empty-state">No articles yet.</p>`;
   }
@@ -231,14 +234,20 @@ function renderArticleCards(articles: HeyCatchArticleSummary[]): string {
               : '';
           const topic = classifyArticleTopic(article);
           const topicHref = `/blog/topic/${encodeURIComponent(topic.slug)}`;
+          const topicHtml = opts.hideTopicBadge
+            ? ''
+            : `<a href="${topicHref}" class="topic-badge">${escapeHtml(topic.name)}</a>`;
+          const metaParts = [
+            topicHtml,
+            dateLabel
+              ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>`
+              : '',
+            readLabel ? `<span>${escapeHtml(readLabel)}</span>` : '',
+          ].filter(Boolean);
           return `<li class="article-card">
         <a href="${href}" class="article-card-title">${escapeHtml(article.title)}</a>
         <div class="article-meta">
-          <a href="${topicHref}" class="topic-badge">${escapeHtml(topic.name)}</a>
-          ${dateLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
-          ${dateLabel ? `<time datetime="${escapeHtml(article.published)}">${escapeHtml(dateLabel)}</time>` : ''}
-          ${dateLabel && readLabel ? '<span class="meta-dot" aria-hidden="true">&middot;</span>' : ''}
-          ${readLabel ? `<span>${escapeHtml(readLabel)}</span>` : ''}
+          ${metaParts.join('\n          <span class="meta-dot" aria-hidden="true">&middot;</span>\n          ')}
         </div>
       </li>`;
         })
@@ -611,6 +620,33 @@ function renderShell(opts: PageShellOptions): string {
     .related-articles a:hover {
       color: var(--accent);
       text-decoration: underline;
+    }
+    .related-hub-link {
+      margin: 1rem 0 0;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .related-hub-link a {
+      font-size: inherit;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .article-topic-callout {
+      margin: 2.25rem 0 0;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .article-topic-callout a {
+      color: var(--accent);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
     .empty-state {
       color: var(--text-muted);
@@ -1001,6 +1037,22 @@ export function renderBlogTopicPage(
     })),
   };
 
+  const otherTopics = activeTopics.filter((entry) => entry.topic.slug !== topic.slug);
+  const relatedTopicsHtml =
+    otherTopics.length > 0
+      ? `<aside class="related-articles" aria-label="Related">
+      <h2>Related topics</h2>
+      <ul>
+        ${otherTopics
+          .map(
+            (entry) =>
+              `<li><a href="/blog/topic/${encodeURIComponent(entry.topic.slug)}">${escapeHtml(entry.topic.name)}</a></li>`
+          )
+          .join('\n        ')}
+      </ul>
+    </aside>`
+      : '';
+
   const bodyHtml = `
     ${breadcrumbsHtml}
     <header class="blog-index-header">
@@ -1008,7 +1060,8 @@ export function renderBlogTopicPage(
       <p class="topic-intro">${escapeHtml(topic.description)}</p>
     </header>
     ${renderTopicNav(activeTopics, topic.slug)}
-    ${renderArticleCards(topicArticles)}
+    ${renderArticleCards(topicArticles, { hideTopicBadge: true })}
+    ${relatedTopicsHtml}
   `;
 
   return renderShell({
@@ -1113,20 +1166,23 @@ export function renderBlogPostPage(
     { name: article.title },
   ]);
 
-  const relatedHtml =
+  const relatedItemsHtml =
     relatedArticles.length > 0
-      ? `<aside class="related-articles" aria-label="Related">
-      <h2>Related</h2>
-      <ul>
+      ? `<ul>
         ${relatedArticles
           .map(
             (rel) =>
               `<li><a href="/blog/${encodeURIComponent(rel.slug)}">${escapeHtml(rel.title)}</a></li>`
           )
           .join('\n        ')}
-      </ul>
-    </aside>`
+      </ul>`
       : '';
+
+  const relatedHtml = `<aside class="related-articles" aria-label="Related">
+      <h2>Related</h2>
+      ${relatedItemsHtml}
+      <p class="related-hub-link">Browse all articles in <a href="${topicHref}">${escapeHtml(topic.name)}</a>.</p>
+    </aside>`;
 
   const bodyHtml = `
     ${breadcrumbsHtml}
@@ -1146,6 +1202,7 @@ export function renderBlogPostPage(
       <div class="prose">
         ${contentWithToc}
       </div>
+      <p class="article-topic-callout">Part of our <a href="${topicHref}">${escapeHtml(topic.name)}</a> hub &mdash; explore all guides in this topic.</p>
     </article>
     ${relatedHtml}
   `;
