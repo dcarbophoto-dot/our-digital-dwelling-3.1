@@ -7,6 +7,7 @@ import {
   getActiveTopics,
 } from './blogTopics.js';
 import { BlogAuthor, resolveArticleAuthor } from './blogAuthor.js';
+import { applySelfContainedCopyFixes } from './blogCopyFixes.js';
 
 const sanitizeHtml: typeof sanitizeHtmlPkg =
   typeof sanitizeHtmlPkg === 'function'
@@ -1140,7 +1141,8 @@ export function renderBlogPostPage(
     { name: article.title, url: canonicalUrl },
   ]);
 
-  const sanitized = sanitizeArticleHtml(article.content_html || '');
+  const rewrittenHtml = applySelfContainedCopyFixes(article.slug, article.content_html || '');
+  const sanitized = sanitizeArticleHtml(rewrittenHtml);
   const contentWithToc = injectTableOfContents(sanitized);
 
   const dateLabel = formatDate(article.published);
@@ -1202,7 +1204,7 @@ export function renderBlogPostPage(
       <div class="prose">
         ${contentWithToc}
       </div>
-      <p class="article-topic-callout">Part of our <a href="${topicHref}">${escapeHtml(topic.name)}</a> hub &mdash; explore all guides in this topic.</p>
+      <p class="article-topic-callout">Explore more real estate listing photo guides in the <a href="${topicHref}">${escapeHtml(topic.name)}</a> hub on Our Digital Dwelling.</p>
     </article>
     ${relatedHtml}
   `;
