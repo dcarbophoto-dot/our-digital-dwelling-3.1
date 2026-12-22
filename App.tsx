@@ -1797,7 +1797,7 @@ const App: React.FC = () => {
           <div className="flex items-center gap-3">
              <nav aria-label="Main navigation" className="flex items-center gap-3">
                <a href="/blog" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
-               <a href="/blog/topic/exterior-photo-editing" className="hidden xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Exterior &amp; Photo Editing</a>
+               <a href="/blog/topic/exterior-photo-editing" className="hidden xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
              </nav>
              <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
              <button onClick={handleToggleDarkMode} className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
