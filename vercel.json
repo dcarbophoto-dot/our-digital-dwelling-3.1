@@ -85,6 +85,86 @@
       "destination": "/api/page?page=mls-compliance"
     },
     {
+      "source": "/virtual-staging-software",
+      "destination": "/api/page?page=virtual-staging-software"
+    },
+    {
+      "source": "/virtual-staging-software/",
+      "destination": "/api/page?page=virtual-staging-software"
+    },
+    {
+      "source": "/sky-and-lawn-retouching",
+      "destination": "/api/page?page=sky-and-lawn-retouching"
+    },
+    {
+      "source": "/sky-and-lawn-retouching/",
+      "destination": "/api/page?page=sky-and-lawn-retouching"
+    },
+    {
+      "source": "/declutter-and-item-removal",
+      "destination": "/api/page?page=declutter-and-item-removal"
+    },
+    {
+      "source": "/declutter-and-item-removal/",
+      "destination": "/api/page?page=declutter-and-item-removal"
+    },
+    {
+      "source": "/day-to-dusk-twilight",
+      "destination": "/api/page?page=day-to-dusk-twilight"
+    },
+    {
+      "source": "/day-to-dusk-twilight/",
+      "destination": "/api/page?page=day-to-dusk-twilight"
+    },
+    {
+      "source": "/vs",
+      "destination": "/api/page?page=vs"
+    },
+    {
+      "source": "/vs/",
+      "destination": "/api/page?page=vs"
+    },
+    {
+      "source": "/vs/boxbrownie",
+      "destination": "/api/page?page=vs-boxbrownie"
+    },
+    {
+      "source": "/vs/boxbrownie/",
+      "destination": "/api/page?page=vs-boxbrownie"
+    },
+    {
+      "source": "/vs/virtual-staging-ai",
+      "destination": "/api/page?page=vs-virtual-staging-ai"
+    },
+    {
+      "source": "/vs/virtual-staging-ai/",
+      "destination": "/api/page?page=vs-virtual-staging-ai"
+    },
+    {
+      "source": "/user-guide",
+      "destination": "/api/page?page=user-guide"
+    },
+    {
+      "source": "/user-guide/",
+      "destination": "/api/page?page=user-guide"
+    },
+    {
+      "source": "/terms",
+      "destination": "/api/page?page=terms"
+    },
+    {
+      "source": "/terms/",
+      "destination": "/api/page?page=terms"
+    },
+    {
+      "source": "/contact",
+      "destination": "/api/page?page=contact"
+    },
+    {
+      "source": "/contact/",
+      "destination": "/api/page?page=contact"
+    },
+    {
       "source": "/blog",
       "destination": "/api/blog"
     },
@@ -118,6 +198,32 @@
     }
   ],
   "headers": [
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

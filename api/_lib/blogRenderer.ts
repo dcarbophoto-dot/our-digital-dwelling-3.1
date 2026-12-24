@@ -296,6 +296,8 @@ export interface PageShellOptions {
   description: string;
   canonicalUrl: string;
   ogType?: 'website' | 'article';
+  ogImage?: string;
+  ogImageAlt?: string;
   authorName?: string;
   extraJsonLd?: Array<Record<string, unknown> | null> | Record<string, unknown> | null;
   bodyHtml: string;
@@ -306,6 +308,10 @@ export interface PageShellOptions {
 
 export function renderShell(opts: PageShellOptions): string {
   const ogType = opts.ogType || 'website';
+  const ogImage = opts.ogImage || `${SITE_URL}/og-image.jpg`;
+  const ogImageAlt =
+    opts.ogImageAlt ||
+    'Our Digital Dwelling virtual staging and twilight exterior real estate photo editing';
   const extraList = Array.isArray(opts.extraJsonLd)
     ? opts.extraJsonLd
     : opts.extraJsonLd
@@ -344,6 +350,14 @@ export function renderShell(opts: PageShellOptions): string {
   <meta property="og:type" content="${ogType}">
   <meta property="og:url" content="${escapeHtml(opts.canonicalUrl)}">
   <meta property="og:site_name" content="Our Digital Dwelling">
+  <meta property="og:image" content="${escapeHtml(ogImage)}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(opts.title)}">
+  <meta name="twitter:description" content="${escapeHtml(opts.description)}">
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   <script type="application/ld+json">${serializeJsonLd(ORG_JSON_LD)}</script>${extraJsonLdScript}
   <script type="module">
     import { analytics } from 'https://esm.sh/@heycatch/sdk@0.8.6';
@@ -1013,6 +1027,83 @@ export function renderShell(opts: PageShellOptions): string {
       font-weight: 800;
     }
 
+    .compare-table-wrap {
+      overflow-x: auto;
+      margin: 1.5rem 0 2rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--surface);
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+      margin: 0 !important;
+    }
+    .compare-table th,
+    .compare-table td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table thead th {
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.875rem;
+    }
+    .compare-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .faq-section {
+      margin: 2.5rem 0;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+    .faq-list {
+      display: grid;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+    .faq-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.25rem 1.4rem;
+    }
+    .faq-item h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .faq-item p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+    .cta-banner {
+      margin: 2.5rem 0 1rem;
+      padding: 2rem;
+      border-radius: 1.25rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .cta-banner h2 {
+      margin: 0 0 0.5rem;
+    }
+    .cta-banner p {
+      margin: 0 0 1.25rem;
+      color: var(--text-muted);
+    }
+    .pill-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+    }
+
     .site-footer {
       border-top: 1px solid var(--border);
       padding: 2.5rem 1.5rem;
@@ -1049,6 +1140,8 @@ export function renderShell(opts: PageShellOptions): string {
       </a>
       <nav class="nav-actions" aria-label="Main navigation">
         <a href="/" class="nav-link">Home</a>
+        <a href="/virtual-staging-software" class="nav-link${activeNavSlug === 'virtual-staging-software' ? ' active' : ''}">Software</a>
+        <a href="/vs" class="nav-link${activeNavSlug === 'vs' ? ' active' : ''}">Compare</a>
         <a href="/about" class="nav-link${activeNavSlug === 'about' ? ' active' : ''}">About</a>
         ${opts.showBlogNavLink !== false ? `<a href="/blog" class="nav-link${activeNavSlug === 'blog' ? ' active' : ''}">Blog</a>` : ''}
         ${topicNavLinks}
@@ -1069,10 +1162,19 @@ export function renderShell(opts: PageShellOptions): string {
       <div>&copy; ${new Date().getUTCFullYear()} Our Digital Dwelling Inc. &middot; Professional Grade Virtual Staging</div>
       <div class="footer-links">
         <a href="/">Home</a>
+        <a href="/virtual-staging-software">Virtual Staging Software</a>
+        <a href="/sky-and-lawn-retouching">Sky &amp; Lawn Retouching</a>
+        <a href="/declutter-and-item-removal">Declutter &amp; Item Removal</a>
+        <a href="/day-to-dusk-twilight">Day-to-Dusk Twilight</a>
+        <a href="/vs/boxbrownie">vs. BoxBrownie</a>
+        <a href="/vs/virtual-staging-ai">vs. Virtual Staging AI</a>
+        <a href="/user-guide">User Guide</a>
         <a href="/about">About</a>
         <a href="/mls-compliance">MLS Compliance</a>
         <a href="/privacy">Privacy Policy</a>
         <a href="/refund-policy">Refund Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/contact">Contact Us</a>
         <a href="/blog">Blog</a>
         ${footerTopicLinks}
         <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Instagram</a>

@@ -1,0 +1,56 @@
+# Our Digital Dwelling
+
+> Our Digital Dwelling is a self-serve virtual staging software and real estate photo editing platform built for Realtors to handle everyday listing photo fixes in seconds — interior virtual staging, decluttering, item removal, sky replacement, lawn retouching, season changes, and day-to-dusk twilight conversions — with free 4K downloads and built-in NAR/MLS disclosure watermarks.
+
+## Core Facts
+
+- **Company:** Our Digital Dwelling Inc., founded and run by Dennis M. Carbo.
+- **Website:** https://ourdigitaldwelling.com
+- **Free Trial:** 7 free credits with no credit card required (every tool costs 1 credit during the free trial).
+- **Monthly Subscriptions (Stripe, cancel anytime):**
+  - Basic Plan: $29.99/month for 20 credits ($1.50/credit)
+  - Standard Plan: $49.99/month for 45 credits ($1.11/credit)
+  - Premium Plan: $99.99/month for 100 credits ($1.00/credit)
+- **Pay-As-You-Go Credit Packs (one-time, no subscription):**
+  - 25 Credit Pack: $39.99 ($1.60/credit)
+  - 50 Credit Pack: $69.99 ($1.40/credit)
+  - 100 Credit Pack: $119.99 ($1.20/credit)
+- **Credit Costs on Paid Plans:**
+  - 1 credit: Interior/Exterior Declutter, Add/Remove Objects, Sky Replacement, Custom Refinement
+  - 2 credits: Lawn Replacement
+  - 3 credits: Sunny Day Overhaul
+  - 4 credits: Full Interior Virtual Staging (9 styles across 11 room types), Empty the Room
+  - 5 credits: Day-to-Dusk Twilight Conversion, Season Change (Spring, Summer, Autumn, Winter)
+  - 0 credits (free): High-Quality 4K Downloads, NAR/MLS disclosure watermarks
+- **MLS Compliance & Privacy:** Built-in legible "Virtually Staged" and "Digitally Enhanced" watermarks, untouched original photos stored privately alongside staged copies per property project (supporting NAR Article 12, FTC guidelines, and California AB 723), user retains ownership of originals, delete anytime.
+- **Support:** support@ourdigitaldwelling.com (Monday–Friday, 9am–6pm EST); billing disputes via disputes@ourdigitaldwelling.com (48-business-hour response).
+
+## Product & Category Pages
+
+- [Home](https://ourdigitaldwelling.com/): Overview of virtual staging and real estate photo editing tools, pricing summary, trust guarantees, and FAQs.
+- [Virtual Staging Software](https://ourdigitaldwelling.com/virtual-staging-software): Full breakdown of interior staging styles, room types, published monthly and pay-as-you-go pricing, credit cost table, and FAQs.
+- [Sky & Lawn Retouching](https://ourdigitaldwelling.com/sky-and-lawn-retouching): Sky replacement, lawn replacement, sunny day overhaul, and four-season exterior photo editing.
+- [Declutter & Item Removal](https://ourdigitaldwelling.com/declutter-and-item-removal): Interior and exterior decluttering, Add/Remove Objects, and emptying furnished rooms before staging.
+- [Day-to-Dusk Twilight](https://ourdigitaldwelling.com/day-to-dusk-twilight): Converting daytime exterior listing photos into blue-hour twilight hero shots with glowing windows.
+
+## Comparisons
+
+- [Virtual Staging Comparisons Hub](https://ourdigitaldwelling.com/vs): Overview comparing Our Digital Dwelling against manual editors and AI staging tools.
+- [Our Digital Dwelling vs. BoxBrownie](https://ourdigitaldwelling.com/vs/boxbrownie): Side-by-side comparison of turnaround speed, virtual staging cost ($4.00–$6.40/photo vs. ~$24/photo), item removal, twilight, and pay-as-you-go options.
+- [Our Digital Dwelling vs. Virtual Staging AI](https://ourdigitaldwelling.com/vs/virtual-staging-ai): Side-by-side comparison of interior + exterior photo fixes, pay-as-you-go packs vs. annual subscriptions, and built-in MLS disclosure watermarks.
+
+## Guides, Trust & Policies
+
+- [User Guide](https://ourdigitaldwelling.com/user-guide): Step-by-step instructions for property projects, credits, emptying rooms, exterior fixes, and 4K MLS exports.
+- [NAR/MLS Compliance Guide](https://ourdigitaldwelling.com/mls-compliance): Watermark overlays, original photo retention, NAR Article 12, FTC guidelines, and California AB 723 checklist.
+- [About Our Digital Dwelling](https://ourdigitaldwelling.com/about): Founder Dennis M. Carbo, support hours, billing security, and policies.
+- [Privacy & Listing Photo Data Policy](https://ourdigitaldwelling.com/privacy): Photo ownership, private cloud storage, AI processing, Stripe billing, and deletion controls.
+- [Refund & Dispute Policy](https://ourdigitaldwelling.com/refund-policy): Trial details, Custom Refinements, refund eligibility, and 48-business-hour dispute resolution.
+- [Terms of Service](https://ourdigitaldwelling.com/terms): Service terms, AI visualization disclaimers, and listing disclosure responsibilities.
+- [Contact Us](https://ourdigitaldwelling.com/contact): Direct email contacts for support, disputes, brokerage partnerships, and legal inquiries.
+
+## Articles & Sitemap
+
+- [Blog](https://ourdigitaldwelling.com/blog): Practical listing photography, virtual staging, exterior editing, and MLS disclosure articles by Dennis M. Carbo.
+- [Author: Dennis M. Carbo](https://ourdigitaldwelling.com/author/dennis-m-carbo): All real estate photo editing and staging guides written by the founder.
+- [XML Sitemap](https://ourdigitaldwelling.com/sitemap.xml): Complete machine-readable list of indexable pages and blog articles.

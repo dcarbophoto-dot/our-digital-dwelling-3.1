@@ -9,7 +9,7 @@ import { getUserProfile, updateUserProfile, deleteUserProfile, UserProfile, save
 import { resizeAndFormatImage } from './src/utils/imageExportUtils';
 import { uploadBase64ToStorage } from './services/storageService';
 import landingTwilight from './src/assets/landing-twilight.jpg';
-import interiorStagingImg from './src/assets/interior-staging.png';
+import interiorStagingImg from './src/assets/interior-staging.jpg';
 import { useStorage } from './hooks/useStorage';
 import JSZip from 'jszip';
 import TermsOfService from './TermsOfService';
@@ -1549,7 +1549,7 @@ const App: React.FC = () => {
   if (authLoading || !isStorageReady) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <h1 className="sr-only">Our Digital Dwelling</h1>
+        <h1 className="sr-only">Virtual Staging &amp; Real Estate Photo Editing</h1>
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
@@ -1792,15 +1792,17 @@ const App: React.FC = () => {
           </div>
 
           {/* TOP CENTER BUTTON */}
-          <div className="absolute left-1/2 -translate-x-1/2 hidden md:block">
+          <div className="absolute left-1/2 -translate-x-1/2 hidden xl:block">
             <button onClick={() => setShowFreeTrialPromo(true)} className="bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-6 py-2 rounded-full text-xs font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-105 hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all">Start your FREE Trial Today!</button>
           </div>
 
           <div className="flex items-center gap-3">
-             <nav aria-label="Main navigation" className="flex items-center gap-3">
+             <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
+               <a href="/virtual-staging-software" className="hidden md:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Software</a>
+               <a href="/vs" className="hidden lg:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Compare</a>
                <a href="/about" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">About</a>
                <a href="/blog" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
-               <a href="/blog/topic/exterior-photo-editing" className="hidden xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
+               <a href="/blog/topic/exterior-photo-editing" className="hidden 2xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
              </nav>
              <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
              <button onClick={handleToggleDarkMode} className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
@@ -1818,7 +1820,7 @@ const App: React.FC = () => {
                 <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest">High Quality 4K downloads now free!</span>
               </div>
               <h1 className="text-5xl lg:text-6xl font-black tracking-tighter leading-[1.1]">
-                Our Digital Dwelling
+                Virtual Staging &amp; Real Estate Photo Editing
               </h1>
               <p className="text-xl text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed font-medium">
                 Our Digital Dwelling is a virtual staging and real estate photo editing platform that handles the most common Realtor® requested photo fixes — no special computer or editing skills required.
@@ -1885,7 +1887,7 @@ const App: React.FC = () => {
               <div className="relative w-full">
                 <div className="absolute -inset-4 bg-indigo-600/5 dark:bg-indigo-400/5 blur-3xl rounded-[3rem]"></div>
                 <div className="relative bg-slate-100 dark:bg-slate-800 rounded-[3rem] overflow-hidden shadow-2xl aspect-[4/3] lg:aspect-[3/4] xl:aspect-[4/3]">
-                  <img src={landingTwilight} className="w-full h-full object-cover" alt="Twilight Exterior Conversion" />
+                  <img src={landingTwilight} width={1024} height={682} fetchPriority="high" decoding="async" className="w-full h-full object-cover" alt="Twilight Exterior Conversion" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                 <div className="absolute bottom-8 left-8 right-8 flex justify-between items-end">
                   <div className="text-white">
@@ -1924,9 +1926,12 @@ const App: React.FC = () => {
                       </li>
                     ))}
                   </ul>
+                  <div className="mt-6">
+                    <a href="/virtual-staging-software" className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Explore Virtual Staging Software &amp; Pricing &rarr;</a>
+                  </div>
                 </div>
                 <div className="w-full md:w-1/2 aspect-square rounded-3xl overflow-hidden shadow-2xl shrink-0 group/img">
-                  <img src={interiorStagingImg} className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500" alt="Interior Staging Before and After" />
+                  <img src={interiorStagingImg} width={640} height={640} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-500" alt="Interior Staging Before and After" />
                 </div>
               </div>
 
@@ -1935,11 +1940,12 @@ const App: React.FC = () => {
                   <div className="bg-white/10 w-12 h-12 rounded-2xl flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17.5 19a3.5 3.5 0 0 0 0-7c-.3 0-.6 0-.9.1a5 5 0 0 0-9.8 1.4c0 .5.1 1 .2 1.5a3.5 3.5 0 0 0 0 7z"/></svg>
                   </div>
-                  <h3 className="text-2xl font-black">Sky & Lawn Retouching</h3>
+                  <h3 className="text-2xl font-black">Sky &amp; Lawn Retouching</h3>
                   <p className="text-slate-400 text-sm leading-relaxed">Turn gray skies into blue, and brown lawns into lush green manicured landscapes. Instant curb appeal for any weather.</p>
                 </div>
-                <div className="mt-8 pt-8 border-t border-white/10">
+                <div className="mt-8 pt-8 border-t border-white/10 flex items-center justify-between gap-2">
                   <p className="text-xs font-black uppercase tracking-widest">Exterior Excellence</p>
+                  <a href="/sky-and-lawn-retouching" className="text-xs font-bold text-indigo-300 hover:underline">Learn more &rarr;</a>
                 </div>
               </div>
 
@@ -1951,8 +1957,9 @@ const App: React.FC = () => {
                   <h3 className="text-2xl font-black">Digital Item Removal</h3>
                   <p className="text-slate-400 text-sm leading-relaxed">Instantly de-clutter rooms by removing old furniture, boxes, and personal items. Show the space's full potential.</p>
                 </div>
-                <div className="mt-8 pt-8 border-t border-white/10">
+                <div className="mt-8 pt-8 border-t border-white/10 flex items-center justify-between gap-2">
                   <p className="text-xs font-black uppercase tracking-widest opacity-40">Clean Slate Technology</p>
+                  <a href="/declutter-and-item-removal" className="text-xs font-bold text-indigo-300 hover:underline">Learn more &rarr;</a>
                 </div>
               </div>
 
@@ -1964,9 +1971,12 @@ const App: React.FC = () => {
                     <span className="px-3 py-1 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-md">Luxury Real Estate</span>
                     <span className="px-3 py-1 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest rounded-md">High-End Ambiance</span>
                   </div>
+                  <div className="pt-2">
+                    <a href="/day-to-dusk-twilight" className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">See Day-to-Dusk Twilight Details &rarr;</a>
+                  </div>
                 </div>
                 <div className="w-full md:w-[45%] aspect-[4/3] rounded-3xl overflow-hidden shadow-lg shrink-0">
-                  <img src="https://images.unsplash.com/photo-1510627489930-0c1b0bfb6785?auto=format&fit=crop&q=80&w=800" className="w-full h-full object-cover" alt="Twilight Real Estate" />
+                  <img src="https://images.unsplash.com/photo-1510627489930-0c1b0bfb6785?auto=format&fit=crop&q=80&w=800" width={800} height={600} loading="lazy" decoding="async" className="w-full h-full object-cover" alt="Twilight Real Estate" />
                 </div>
               </div>
 
@@ -1978,8 +1988,9 @@ const App: React.FC = () => {
                   <h3 className="text-2xl font-black text-slate-900 dark:text-white">Virtual Renovation</h3>
                   <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">Help buyers visualize upgrades. Change wall colors, replace outdated flooring, or update kitchen counters with a few clicks.</p>
                 </div>
-                <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-700">
+                <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
                   <p className="text-xs font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Custom Transformation</p>
+                  <a href="/virtual-staging-software#renovation" className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">See tools &rarr;</a>
                 </div>
               </div>
             </div>
@@ -2068,6 +2079,66 @@ const App: React.FC = () => {
           </div>
         </section>
 
+        <section aria-label="Frequently Asked Questions" className="py-20 px-6 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 transition-colors">
+          <div className="max-w-7xl mx-auto space-y-10">
+            <div className="max-w-3xl space-y-3">
+              <p className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Pricing, Comparisons &amp; Common Questions</p>
+              <h2 className="text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white">Frequently Asked Questions</h2>
+              <p className="text-slate-600 dark:text-slate-400 text-base leading-relaxed">
+                Plain answers on credit pricing, how Our Digital Dwelling compares to BoxBrownie and Virtual Staging AI, and how NAR/MLS disclosure works.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[
+                {
+                  q: 'How much does Our Digital Dwelling virtual staging cost?',
+                  a: 'New accounts include 7 free credits with no credit card required (1 credit per edit during the free trial). Monthly subscriptions are $29.99 for 20 credits ($1.50/credit), $49.99 for 45 credits ($1.11/credit), or $99.99 for 100 credits ($1.00/credit). One-time pay-as-you-go packs are $39.99 for 25 credits, $69.99 for 50 credits, or $119.99 for 100 credits. Decluttering, item removal, sky replacement, and refinements cost 1 credit; full interior staging costs 4 credits; twilight and season changes cost 5 credits; 4K downloads are free.',
+                  linkHref: '/virtual-staging-software',
+                  linkLabel: 'See full pricing & credit table →',
+                },
+                {
+                  q: 'How does Our Digital Dwelling compare to BoxBrownie or Virtual Staging AI?',
+                  a: 'Unlike human-edited services like BoxBrownie that typically take 24 to 48 hours and charge around $24 per staged room, Our Digital Dwelling returns staged rooms in seconds for 4 credits ($4.00 to $6.40 depending on plan or pack). Unlike interior-only staging apps such as Virtual Staging AI, every account includes exterior sky, lawn, season, and twilight edits alongside pay-as-you-go credit packs and built-in MLS disclosure watermarks.',
+                  linkHref: '/vs/boxbrownie',
+                  linkLabel: 'Compare vs. BoxBrownie →',
+                  secondHref: '/vs/virtual-staging-ai',
+                  secondLabel: 'Compare vs. Virtual Staging AI →',
+                },
+                {
+                  q: 'What real estate photo fixes are included?',
+                  a: 'Our Digital Dwelling handles interior virtual staging (9 styles across 11 room types), emptying furnished rooms, interior and exterior decluttering, adding or removing specific objects, adding a fire to a fireplace, sky replacement, lawn replacement, sunny day overhaul, four season changes, and day-to-dusk twilight conversions.',
+                  linkHref: '/user-guide',
+                  linkLabel: 'Read the step-by-step User Guide →',
+                },
+                {
+                  q: 'Are staged photos ready for NAR and MLS disclosure rules?',
+                  a: "Yes. You can apply legible 'Virtually Staged' or 'Digitally Enhanced' watermarks directly before downloading, and untouched original photos remain saved alongside staged copies in each property project to support NAR Article 12, FTC guidelines, and California AB 723.",
+                  linkHref: '/mls-compliance',
+                  linkLabel: 'Read NAR/MLS Compliance Guide →',
+                },
+                {
+                  q: 'Who owns my listing photos and can I delete them?',
+                  a: 'You retain ownership of every original listing photo you upload. Photos are stored privately in your account by property project, are never published or shared with other agents, and can be deleted photo-by-photo, by property folder, or via full account deletion at any time.',
+                  linkHref: '/privacy',
+                  linkLabel: 'Read Privacy & Photo Data Policy →',
+                },
+              ].map((item) => (
+                <div key={item.q} className="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-200 dark:border-slate-800 space-y-3">
+                  <h3 className="text-lg font-black text-slate-900 dark:text-white">{item.q}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{item.a}</p>
+                  <div className="pt-1 flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold">
+                    <a href={item.linkHref} className="text-indigo-600 dark:text-indigo-400 hover:underline">{item.linkLabel}</a>
+                    {item.secondHref && (
+                      <a href={item.secondHref} className="text-indigo-600 dark:text-indigo-400 hover:underline">{item.secondLabel}</a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <footer className="py-20 px-6 border-t border-slate-100 dark:border-slate-800 christmas:border-red-900/50 text-center transition-colors">
           <div className="max-w-7xl mx-auto space-y-10">
             <div className="flex items-center justify-center gap-2">
@@ -2083,15 +2154,22 @@ const App: React.FC = () => {
                 <span className="mx-3 text-slate-200 dark:text-slate-700">|</span>
                 <span className="text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400/80 dark:text-indigo-500/80">Founded by Dennis M. Carbo · Payments Secured by Stripe</span>
               </p>
-              <div className="text-slate-400 dark:text-slate-500 text-sm flex flex-wrap items-center justify-center gap-4">
+              <nav aria-label="Footer navigation" className="text-slate-400 dark:text-slate-500 text-sm flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                <a href="/virtual-staging-software" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Virtual Staging Software</a>
+                <a href="/sky-and-lawn-retouching" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Sky &amp; Lawn Retouching</a>
+                <a href="/declutter-and-item-removal" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Declutter &amp; Item Removal</a>
+                <a href="/day-to-dusk-twilight" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Day-to-Dusk Twilight</a>
+                <a href="/vs/boxbrownie" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">vs. BoxBrownie</a>
+                <a href="/vs/virtual-staging-ai" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">vs. Virtual Staging AI</a>
+                <a href="/user-guide" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">User Guide</a>
                 <a href="/about" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">About</a>
                 <a href="/mls-compliance" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">NAR/MLS Compliance</a>
                 <a href="/privacy" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Privacy Policy</a>
                 <a href="/refund-policy" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Refund Policy</a>
-                <button onClick={() => setShowUserGuide(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">User Guide</button>
-                <button onClick={() => setShowTerms(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Terms of Service</button>
-                <button onClick={() => setShowContactUs(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Contact Us</button>
-              </div>
+                <a href="/terms" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Terms of Service</a>
+                <a href="/contact" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Contact Us</a>
+                <a href="/blog" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Blog</a>
+              </nav>
             </div>
           </div>
         </footer>
@@ -2175,7 +2253,12 @@ const App: React.FC = () => {
           ) : (
             <>
               <button onClick={handleGoogleAuth} className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-4 rounded-2xl shadow-sm mb-6 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-                <i className="devicon-google-plain colored text-xl"></i>
+                <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                </svg>
                 Continue with Google
               </button>
               <div className="flex items-center gap-4 my-6"><div className="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div><span className="text-xs font-bold text-slate-400 uppercase tracking-widest">or</span><div className="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div></div>

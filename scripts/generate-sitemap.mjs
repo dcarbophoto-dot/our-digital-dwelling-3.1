@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SITE_META_PATH = path.resolve(process.cwd(), 'api/_lib/siteMeta.ts');
-const HOMEPAGE_SOURCES = ['index.html', 'App.tsx'];
+const HOMEPAGE_SOURCES = ['index.html', 'App.tsx', 'api/page.ts', 'api/_lib/seoPages.ts'];
 
 function readExistingLastmod(filePath) {
   if (!fs.existsSync(filePath)) return null;

@@ -8,8 +8,34 @@ import {
   renderBreadcrumbs,
   renderShell,
 } from './_lib/blogRenderer.js';
+import {
+  renderContactPage,
+  renderDayToDuskTwilightPage,
+  renderDeclutterAndItemRemovalPage,
+  renderSkyAndLawnPage,
+  renderTermsPage,
+  renderUserGuidePage,
+  renderVirtualStagingSoftwarePage,
+  renderVsBoxBrowniePage,
+  renderVsIndexPage,
+  renderVsVirtualStagingAiPage,
+} from './_lib/seoPages.js';
 
-type StaticPageKey = 'about' | 'privacy' | 'refund-policy' | 'mls-compliance';
+type StaticPageKey =
+  | 'about'
+  | 'privacy'
+  | 'refund-policy'
+  | 'mls-compliance'
+  | 'virtual-staging-software'
+  | 'sky-and-lawn-retouching'
+  | 'declutter-and-item-removal'
+  | 'day-to-dusk-twilight'
+  | 'vs'
+  | 'vs-boxbrownie'
+  | 'vs-virtual-staging-ai'
+  | 'user-guide'
+  | 'terms'
+  | 'contact';
 
 function renderAboutPage(activeTopics: ReturnType<typeof getActiveTopics>): string {
   const canonicalUrl = `${SITE_URL}/about`;
@@ -349,6 +375,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).send(renderRefundPolicyPage(activeTopics));
     case 'mls-compliance':
       return res.status(200).send(renderMlsCompliancePage(activeTopics));
+    case 'virtual-staging-software':
+      return res.status(200).send(renderVirtualStagingSoftwarePage(activeTopics));
+    case 'sky-and-lawn-retouching':
+      return res.status(200).send(renderSkyAndLawnPage(activeTopics));
+    case 'declutter-and-item-removal':
+      return res.status(200).send(renderDeclutterAndItemRemovalPage(activeTopics));
+    case 'day-to-dusk-twilight':
+      return res.status(200).send(renderDayToDuskTwilightPage(activeTopics));
+    case 'vs':
+      return res.status(200).send(renderVsIndexPage(activeTopics));
+    case 'vs-boxbrownie':
+      return res.status(200).send(renderVsBoxBrowniePage(activeTopics));
+    case 'vs-virtual-staging-ai':
+      return res.status(200).send(renderVsVirtualStagingAiPage(activeTopics));
+    case 'user-guide':
+      return res.status(200).send(renderUserGuidePage(activeTopics));
+    case 'terms':
+      return res.status(200).send(renderTermsPage(activeTopics));
+    case 'contact':
+      return res.status(200).send(renderContactPage(activeTopics));
     default:
       res.setHeader('Cache-Control', 'public, s-maxage=60');
       return res.status(404).send('Not Found');

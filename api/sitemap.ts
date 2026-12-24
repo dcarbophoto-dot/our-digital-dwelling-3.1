@@ -31,12 +31,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const entries: string[] = [];
 
-  // Homepage and core trust/policy pages with honest build-time git lastmod
+  // Homepage, category pages, comparisons, and trust/policy pages with honest build-time git lastmod
   entries.push(buildUrlEntry(`${SITE_URL}/`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/virtual-staging-software`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/sky-and-lawn-retouching`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/declutter-and-item-removal`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/day-to-dusk-twilight`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/vs`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/vs/boxbrownie`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/vs/virtual-staging-ai`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/user-guide`, SITE_LASTMOD));
   entries.push(buildUrlEntry(`${SITE_URL}/about`, SITE_LASTMOD));
   entries.push(buildUrlEntry(`${SITE_URL}/mls-compliance`, SITE_LASTMOD));
   entries.push(buildUrlEntry(`${SITE_URL}/privacy`, SITE_LASTMOD));
   entries.push(buildUrlEntry(`${SITE_URL}/refund-policy`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/terms`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/contact`, SITE_LASTMOD));
 
   // Blog index (lastmod = newest article's updated date, or homepage lastmod if empty)
   const newestBlogMod = articles.reduce<string>((latest, a) => {
