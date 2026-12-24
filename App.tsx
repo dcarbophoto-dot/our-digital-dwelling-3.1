@@ -14,6 +14,7 @@ import { useStorage } from './hooks/useStorage';
 import JSZip from 'jszip';
 import TermsOfService from './TermsOfService';
 import RefundPolicy from './RefundPolicy';
+import PrivacyPolicy from './PrivacyPolicy';
 import ContactUs from './ContactUs';
 import UserGuide from './UserGuide';
 import { AdminDashboard } from './src/components/AdminDashboard';
@@ -46,6 +47,7 @@ const App: React.FC = () => {
   const [unsubscribeState, setUnsubscribeState] = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
   const [showTerms, setShowTerms] = useState(false);
   const [showRefundPolicy, setShowRefundPolicy] = useState(false);
+  const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
   const [showContactUs, setShowContactUs] = useState(false);
   const [showUserGuide, setShowUserGuide] = useState(false);
   const [showFreeTrialPromo, setShowFreeTrialPromo] = useState(false);
@@ -1796,6 +1798,7 @@ const App: React.FC = () => {
 
           <div className="flex items-center gap-3">
              <nav aria-label="Main navigation" className="flex items-center gap-3">
+               <a href="/about" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">About</a>
                <a href="/blog" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
                <a href="/blog/topic/exterior-photo-editing" className="hidden xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
              </nav>
@@ -1855,6 +1858,23 @@ const App: React.FC = () => {
                   <p className="text-sm font-bold text-slate-700 dark:text-slate-300 leading-relaxed">Works on your smartphone, tablet or computer, high quality image ready in seconds for download!</p>
                 </div>
                 <button onClick={() => setShowFreeTrialPromo(true)} className="w-full bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-8 py-4 rounded-2xl text-lg font-black shadow-xl shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all uppercase tracking-wide">Sign up for our FREE TRIAL</button>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 text-center">
+                  7 free credits to try every tool — no credit card required.
+                </p>
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center gap-2">
+                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                    <span>Payments via <strong className="text-slate-900 dark:text-white">Stripe</strong> · Cancel anytime</span>
+                  </div>
+                  <a href="/mls-compliance" className="flex items-center gap-2 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Built-in <strong className="text-slate-900 dark:text-white">NAR/MLS watermarks</strong></span>
+                  </a>
+                  <a href="/privacy" className="flex items-center gap-2 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span><strong className="text-slate-900 dark:text-white">Private</strong> listing photo storage</span>
+                  </a>
+                </div>
               </div>
             </div>
             <div className="flex-1 relative w-full flex flex-col items-center">
@@ -1966,6 +1986,88 @@ const App: React.FC = () => {
           </div>
         </section>
 
+        <section aria-label="Trust, privacy, and accountability" className="py-20 px-6 bg-white dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 transition-colors">
+          <div className="max-w-7xl mx-auto space-y-12">
+            <div className="max-w-3xl space-y-3">
+              <p className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Built for Real Estate Listings</p>
+              <h2 className="text-3xl md:text-4xl font-black tracking-tight text-slate-900 dark:text-white">Clear billing, listing photo privacy, and MLS disclosure safeguards</h2>
+              <p className="text-slate-600 dark:text-slate-400 text-base leading-relaxed">
+                Before you upload a client&apos;s home photos or enter a card, here is exactly how trials, Stripe billing, refunds, photo ownership, and MLS watermarks work.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-slate-50 dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
+                <div className="space-y-3">
+                  <div className="bg-indigo-100 dark:bg-indigo-900/30 w-11 h-11 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white">No Credit Card Trial &amp; Stripe Billing</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Start with 7 free credits (1 credit per edit during your trial) — no credit card required. Paid plans and pay-as-you-go credit packs are processed securely by <strong className="text-slate-900 dark:text-white">Stripe</strong>, and you can cancel a subscription anytime in the Stripe billing portal.
+                  </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Unlimited Custom Refinement retries are included, and verified technical failures, duplicate charges, or unusable distorted renders qualify for a refund. Billing disputes are answered within 48 business hours.
+                  </p>
+                </div>
+                <a href="/refund-policy" className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Read Refund &amp; Dispute Policy &rarr;</a>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
+                <div className="space-y-3">
+                  <div className="bg-indigo-100 dark:bg-indigo-900/30 w-11 h-11 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white">Listing Photo Privacy &amp; Ownership</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    You retain ownership of every original listing photo you upload. Originals and staged copies stay in your private account workspace organized by property project, and are processed only to return your requested edits — never published or shared with other agents.
+                  </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Delete any photo, clear an entire property folder once a listing closes, or delete your account and stored files permanently at any time. Card numbers never touch our servers.
+                  </p>
+                </div>
+                <a href="/privacy" className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Read Privacy &amp; Photo Data Policy &rarr;</a>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
+                <div className="space-y-3">
+                  <div className="bg-indigo-100 dark:bg-indigo-900/30 w-11 h-11 rounded-xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  </div>
+                  <h3 className="text-xl font-black text-slate-900 dark:text-white">NAR / MLS Disclosure Ready</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Apply legible &ldquo;Virtually Staged&rdquo; or &ldquo;Digitally Enhanced&rdquo; watermarks right before downloading so your altered photos meet NAR Standard of Practice Article 12 and FTC Truth in Advertising rules.
+                  </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Untouched original photos remain saved alongside your staged copies, making it straightforward to upload originals next to staged images for MLS rules and California AB 723.
+                  </p>
+                </div>
+                <a href="/mls-compliance" className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Read NAR/MLS Compliance Guide &rarr;</a>
+              </div>
+            </div>
+
+            <div className="bg-slate-50 dark:bg-slate-900 p-8 md:p-10 rounded-[2rem] border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-8">
+              <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-300 text-xl font-black shrink-0" aria-hidden="true">
+                DC
+              </div>
+              <div className="flex-1 space-y-2">
+                <p className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Founder · Our Digital Dwelling Inc.</p>
+                <h3 className="text-2xl font-black text-slate-900 dark:text-white">Built and run by Dennis M. Carbo</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
+                  Our Digital Dwelling is run by Dennis M. Carbo at Our Digital Dwelling Inc. — built to handle the everyday listing photo fixes Realtors&reg; need most without Photoshop or multi-day turnaround times. Need help with a tricky room photo or billing question? Email <a href="mailto:support@ourdigitaldwelling.com" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">support@ourdigitaldwelling.com</a> (Mon&ndash;Fri, 9am&ndash;6pm EST).
+                </p>
+                <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
+                  <a href="/about" className="text-indigo-600 dark:text-indigo-400 hover:underline">About Our Digital Dwelling &rarr;</a>
+                  <a href="/author/dennis-m-carbo" className="text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Guides by Dennis M. Carbo</a>
+                  <a href="https://www.facebook.com/share/g/1WuHB7Kb3S/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Facebook Community</a>
+                  <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Instagram</a>
+                  <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">YouTube Tutorials</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <footer className="py-20 px-6 border-t border-slate-100 dark:border-slate-800 christmas:border-red-900/50 text-center transition-colors">
           <div className="max-w-7xl mx-auto space-y-10">
             <div className="flex items-center justify-center gap-2">
@@ -1977,14 +2079,17 @@ const App: React.FC = () => {
             </div>
             <div className="space-y-4">
               <p className="text-slate-400 dark:text-slate-500 text-sm">
-                © 2025 Our Digital Dwelling Inc.
+                © {new Date().getFullYear()} Our Digital Dwelling Inc.
                 <span className="mx-3 text-slate-200 dark:text-slate-700">|</span>
-                <span className="text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400/80 dark:text-indigo-500/80">Professional Grade Virtual Staging</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.15em] text-indigo-400/80 dark:text-indigo-500/80">Founded by Dennis M. Carbo · Payments Secured by Stripe</span>
               </p>
               <div className="text-slate-400 dark:text-slate-500 text-sm flex flex-wrap items-center justify-center gap-4">
+                <a href="/about" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">About</a>
+                <a href="/mls-compliance" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">NAR/MLS Compliance</a>
+                <a href="/privacy" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Privacy Policy</a>
+                <a href="/refund-policy" className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Refund Policy</a>
                 <button onClick={() => setShowUserGuide(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">User Guide</button>
                 <button onClick={() => setShowTerms(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Terms of Service</button>
-                <button onClick={() => setShowRefundPolicy(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Refund Policy</button>
                 <button onClick={() => setShowContactUs(true)} className="hover:text-slate-600 dark:hover:text-slate-300 underline transition-colors">Contact Us</button>
               </div>
             </div>
@@ -2001,6 +2106,7 @@ const App: React.FC = () => {
         </div>
         {showTerms && <TermsOfService onClose={() => setShowTerms(false)} />}
         {showRefundPolicy && <RefundPolicy onClose={() => setShowRefundPolicy(false)} />}
+        {showPrivacyPolicy && <PrivacyPolicy onClose={() => setShowPrivacyPolicy(false)} />}
         {showContactUs && <ContactUs onClose={() => setShowContactUs(false)} />}
         {showUserGuide && <UserGuide onClose={() => setShowUserGuide(false)} />}
       </div>
@@ -2078,7 +2184,12 @@ const App: React.FC = () => {
                 <input type="password" required value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-slate-900 dark:text-white" placeholder="Password" />
                 {isLoginView && <button type="button" onClick={() => setIsForgotPasswordView(true)} className="w-full text-right text-[10px] font-bold text-slate-400 hover:text-slate-300 transition-colors">Forgot password?</button>}
                 <button className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-xl shadow-indigo-600/20">{isLoginView ? 'Sign In' : 'Create Account'}</button>
-                {!isLoginView && <p className="text-xs text-center text-slate-500 dark:text-slate-400 pt-2">If you dont receive a confirmation email, check your spam or trash folders</p>}
+                {!isLoginView && (
+                  <div className="space-y-1 pt-2 text-center">
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Includes 7 free credits — no credit card required.</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">If you don&apos;t receive a confirmation email, check your spam or trash folder. <a href="/privacy" className="underline hover:text-indigo-600 dark:hover:text-indigo-400">Privacy Policy</a></p>
+                  </div>
+                )}
               </form>
               <div className="mt-8 text-center space-y-4">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{isLoginView ? "Don't have an account?" : "Already have an account?"}<button onClick={() => setIsLoginView(!isLoginView)} className="ml-1 text-indigo-600 dark:text-indigo-400 hover:underline">{isLoginView ? 'Sign Up' : 'Sign In'}</button></div>
@@ -2801,9 +2912,10 @@ const App: React.FC = () => {
         </div>
       )}
 
-      <footer className="shrink-0 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 py-6 px-6 text-center"><p className="text-slate-400 dark:text-slate-500 text-xs">© 2025 Our Digital Dwelling Inc. <button onClick={() => setShowTerms(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Terms of Service</button><button onClick={() => setShowRefundPolicy(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Refund Policy</button><button onClick={() => setShowContactUs(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Contact Us</button></p></footer>
+      <footer className="shrink-0 bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 py-6 px-6 text-center"><p className="text-slate-400 dark:text-slate-500 text-xs">© {new Date().getFullYear()} Our Digital Dwelling Inc. <button onClick={() => setShowPrivacyPolicy(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Privacy Policy</button><button onClick={() => setShowTerms(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Terms of Service</button><button onClick={() => setShowRefundPolicy(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Refund Policy</button><button onClick={() => setShowContactUs(true)} className="ml-4 hover:text-slate-600 dark:hover:text-slate-300 underline">Contact Us</button></p></footer>
       {showTerms && <TermsOfService onClose={() => setShowTerms(false)} />}
       {showRefundPolicy && <RefundPolicy onClose={() => setShowRefundPolicy(false)} />}
+      {showPrivacyPolicy && <PrivacyPolicy onClose={() => setShowPrivacyPolicy(false)} />}
       {showContactUs && <ContactUs onClose={() => setShowContactUs(false)} />}
       {showUserGuide && <UserGuide onClose={() => setShowUserGuide(false)} />}
     </div>

@@ -53,6 +53,38 @@
   ],
   "rewrites": [
     {
+      "source": "/about",
+      "destination": "/api/page?page=about"
+    },
+    {
+      "source": "/about/",
+      "destination": "/api/page?page=about"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/page?page=privacy"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/api/page?page=privacy"
+    },
+    {
+      "source": "/refund-policy",
+      "destination": "/api/page?page=refund-policy"
+    },
+    {
+      "source": "/refund-policy/",
+      "destination": "/api/page?page=refund-policy"
+    },
+    {
+      "source": "/mls-compliance",
+      "destination": "/api/page?page=mls-compliance"
+    },
+    {
+      "source": "/mls-compliance/",
+      "destination": "/api/page?page=mls-compliance"
+    },
+    {
       "source": "/blog",
       "destination": "/api/blog"
     },

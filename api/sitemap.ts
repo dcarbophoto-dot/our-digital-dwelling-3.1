@@ -31,8 +31,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const entries: string[] = [];
 
-  // Homepage with honest build-time git lastmod
+  // Homepage and core trust/policy pages with honest build-time git lastmod
   entries.push(buildUrlEntry(`${SITE_URL}/`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/about`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/mls-compliance`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/privacy`, SITE_LASTMOD));
+  entries.push(buildUrlEntry(`${SITE_URL}/refund-policy`, SITE_LASTMOD));
 
   // Blog index (lastmod = newest article's updated date, or homepage lastmod if empty)
   const newestBlogMod = articles.reduce<string>((latest, a) => {

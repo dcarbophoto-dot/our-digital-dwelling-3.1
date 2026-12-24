@@ -20,8 +20,23 @@ const ORG_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
   name: 'Our Digital Dwelling',
+  legalName: 'Our Digital Dwelling Inc.',
   url: SITE_URL,
   logo: `${SITE_URL}/logo.svg`,
+  founder: {
+    '@type': 'Person',
+    name: 'Dennis M. Carbo',
+    jobTitle: 'Founder',
+    url: `${SITE_URL}/author/dennis-m-carbo`,
+  },
+  contactPoint: [
+    {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'support@ourdigitaldwelling.com',
+      availableLanguage: ['English'],
+    },
+  ],
   sameAs: [
     'https://instagram.com/ourdigitaldwelling',
     'https://facebook.com/ourdigitaldwelling',
@@ -180,12 +195,12 @@ export function injectTableOfContents(sanitizedHtml: string): string {
   return `${tocHtml}\n${sanitizedHtml}`;
 }
 
-interface BreadcrumbItem {
+export interface BreadcrumbItem {
   name: string;
   href?: string;
 }
 
-function renderBreadcrumbs(items: BreadcrumbItem[]): string {
+export function renderBreadcrumbs(items: BreadcrumbItem[]): string {
   const listItems = items
     .map((item, idx) => {
       const isLast = idx === items.length - 1;
@@ -203,7 +218,7 @@ function renderBreadcrumbs(items: BreadcrumbItem[]): string {
   </nav>`;
 }
 
-function buildBreadcrumbJsonLd(items: Array<{ name: string; url: string }>): Record<string, unknown> {
+export function buildBreadcrumbJsonLd(items: Array<{ name: string; url: string }>): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -276,7 +291,7 @@ function renderTopicNav(activeTopics: ActiveBlogTopic[], currentTopicSlug?: stri
     </nav>`;
 }
 
-interface PageShellOptions {
+export interface PageShellOptions {
   title: string;
   description: string;
   canonicalUrl: string;
@@ -289,7 +304,7 @@ interface PageShellOptions {
   activeNavSlug?: string;
 }
 
-function renderShell(opts: PageShellOptions): string {
+export function renderShell(opts: PageShellOptions): string {
   const ogType = opts.ogType || 'website';
   const extraList = Array.isArray(opts.extraJsonLd)
     ? opts.extraJsonLd
@@ -895,6 +910,109 @@ function renderShell(opts: PageShellOptions): string {
       margin: 0 0 2rem;
     }
 
+    .info-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 1.5rem 1.75rem;
+      margin: 1.75rem 0;
+    }
+    .info-card h2, .info-card h3 {
+      margin-top: 0;
+    }
+    .founder-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 1.25rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 1.75rem;
+      margin: 2rem 0;
+    }
+    .founder-monogram {
+      width: 4rem;
+      height: 4rem;
+      border-radius: 1rem;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+    .founder-details {
+      flex: 1;
+      min-width: 15rem;
+    }
+    .founder-role {
+      margin: 0 0 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .founder-name {
+      margin: 0 0 0.65rem;
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .founder-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin-top: 1rem;
+      font-size: 0.9375rem;
+      font-weight: 700;
+    }
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+      gap: 1rem;
+      margin: 1.75rem 0;
+    }
+    .trust-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.25rem 1.35rem;
+    }
+    .trust-box h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .trust-box p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .checklist {
+      list-style: none;
+      padding-left: 0 !important;
+    }
+    .checklist li {
+      position: relative;
+      padding-left: 1.5rem;
+    }
+    .checklist li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: 800;
+    }
+
     .site-footer {
       border-top: 1px solid var(--border);
       padding: 2.5rem 1.5rem;
@@ -931,6 +1049,7 @@ function renderShell(opts: PageShellOptions): string {
       </a>
       <nav class="nav-actions" aria-label="Main navigation">
         <a href="/" class="nav-link">Home</a>
+        <a href="/about" class="nav-link${activeNavSlug === 'about' ? ' active' : ''}">About</a>
         ${opts.showBlogNavLink !== false ? `<a href="/blog" class="nav-link${activeNavSlug === 'blog' ? ' active' : ''}">Blog</a>` : ''}
         ${topicNavLinks}
         <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -950,10 +1069,14 @@ function renderShell(opts: PageShellOptions): string {
       <div>&copy; ${new Date().getUTCFullYear()} Our Digital Dwelling Inc. &middot; Professional Grade Virtual Staging</div>
       <div class="footer-links">
         <a href="/">Home</a>
+        <a href="/about">About</a>
+        <a href="/mls-compliance">MLS Compliance</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/refund-policy">Refund Policy</a>
         <a href="/blog">Blog</a>
         ${footerTopicLinks}
         <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Instagram</a>
-        <a href="https://facebook.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href="https://www.facebook.com/share/g/1WuHB7Kb3S/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">Facebook Community</a>
         <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer">YouTube</a>
       </div>
     </div>

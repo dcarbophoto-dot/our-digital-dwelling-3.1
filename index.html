@@ -12,8 +12,23 @@
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Our Digital Dwelling",
+    "legalName": "Our Digital Dwelling Inc.",
     "url": "https://ourdigitaldwelling.com",
     "logo": "https://ourdigitaldwelling.com/logo.svg",
+    "founder": {
+      "@type": "Person",
+      "name": "Dennis M. Carbo",
+      "jobTitle": "Founder",
+      "url": "https://ourdigitaldwelling.com/author/dennis-m-carbo"
+    },
+    "contactPoint": [
+      {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "support@ourdigitaldwelling.com",
+        "availableLanguage": ["English"]
+      }
+    ],
     "sameAs": [
       "https://instagram.com/ourdigitaldwelling",
       "https://facebook.com/ourdigitaldwelling",
@@ -78,14 +93,38 @@
     <header style="border-bottom:1px solid #e2e8f0;padding:1rem 1.5rem;background:#ffffff;">
       <nav aria-label="Main navigation" style="max-width:80rem;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem;font-size:0.875rem;font-weight:700;">
         <a href="/" style="color:#0f172a;text-decoration:none;">Our Digital Dwelling</a>
+        <a href="/about" style="color:#475569;text-decoration:none;">About</a>
         <a href="/blog" style="color:#475569;text-decoration:none;">Blog</a>
         <a href="/blog/topic/exterior-photo-editing" style="color:#475569;text-decoration:none;">Photo Articles</a>
       </nav>
     </header>
-    <main style="max-width:80rem;margin:0 auto;padding:8rem 1.5rem 5rem;color:#0f172a;">
+    <main style="max-width:80rem;margin:0 auto;padding:5rem 1.5rem 4rem;color:#0f172a;">
       <h1 style="font-size:3rem;font-weight:900;letter-spacing:-0.05em;line-height:1.1;margin:0 0 1.5rem;">Our Digital Dwelling</h1>
-      <p style="font-size:1.25rem;color:#475569;max-width:32rem;line-height:1.625;font-weight:500;margin:0;">Our Digital Dwelling is a virtual staging and real estate photo editing platform that handles the most common Realtor&reg; requested photo fixes &mdash; no special computer or editing skills required.</p>
+      <p style="font-size:1.25rem;color:#475569;max-width:40rem;line-height:1.625;font-weight:500;margin:0 0 1.25rem;">Our Digital Dwelling is a virtual staging and real estate photo editing platform that handles the most common Realtor&reg; requested photo fixes &mdash; no special computer or editing skills required.</p>
+      <p style="font-size:0.9375rem;color:#334155;font-weight:700;margin:0 0 3rem;">7 free credits to try every tool &mdash; no credit card required. Payments processed securely by Stripe; cancel anytime.</p>
+
+      <section aria-label="Trust, privacy, and accountability" style="border-top:1px solid #e2e8f0;padding-top:2.5rem;max-width:56rem;">
+        <h2 style="font-size:1.75rem;font-weight:900;margin:0 0 1rem;">Clear billing, listing photo privacy, and MLS disclosure safeguards</h2>
+        <ul style="color:#475569;line-height:1.7;padding-left:1.25rem;margin:0 0 1.75rem;">
+          <li><strong>No Credit Card Trial &amp; Stripe Billing:</strong> Start with 7 free credits (no credit card required). Paid plans and credit packs are processed securely by Stripe with self-serve cancellation in the Stripe customer portal. Unlimited Custom Refinement retries are included; verified technical failures, duplicate billing, or unusable distorted renders qualify for a refund, with disputes answered within 48 business hours. <a href="/refund-policy" style="color:#4f46e5;font-weight:700;">Refund &amp; Dispute Policy</a></li>
+          <li><strong>Listing Photo Privacy &amp; Ownership:</strong> You retain ownership of your original listing photos. Originals and staged copies are stored privately in your account by property project and can be deleted photo-by-photo, by project folder, or via full account deletion at any time. <a href="/privacy" style="color:#4f46e5;font-weight:700;">Privacy &amp; Listing Photo Data Policy</a></li>
+          <li><strong>NAR / MLS Disclosure Ready:</strong> Built-in &ldquo;Virtually Staged&rdquo; and &ldquo;Digitally Enhanced&rdquo; watermarks plus automatic original photo retention support NAR Article 12, FTC disclosure rules, and California AB 723. <a href="/mls-compliance" style="color:#4f46e5;font-weight:700;">NAR/MLS Compliance Guide</a></li>
+        </ul>
+        <p style="color:#475569;line-height:1.7;margin:0;">
+          <strong>Built and run by Dennis M. Carbo</strong>, Founder of Our Digital Dwelling Inc. Direct support (Mon&ndash;Fri, 9am&ndash;6pm EST): <a href="mailto:support@ourdigitaldwelling.com" style="color:#4f46e5;font-weight:700;">support@ourdigitaldwelling.com</a> &middot; <a href="/about" style="color:#4f46e5;font-weight:700;">About Our Digital Dwelling</a> &middot; <a href="/author/dennis-m-carbo" style="color:#4f46e5;font-weight:700;">Guides by Dennis M. Carbo</a>
+        </p>
+      </section>
     </main>
+    <footer style="border-top:1px solid #e2e8f0;padding:2rem 1.5rem;text-align:center;color:#64748b;font-size:0.875rem;">
+      <p style="margin:0 0 0.75rem;">&copy; 2026 Our Digital Dwelling Inc. &middot; Founded by Dennis M. Carbo &middot; Payments Secured by Stripe</p>
+      <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;">
+        <a href="/about" style="color:#475569;">About</a>
+        <a href="/mls-compliance" style="color:#475569;">NAR/MLS Compliance</a>
+        <a href="/privacy" style="color:#475569;">Privacy Policy</a>
+        <a href="/refund-policy" style="color:#475569;">Refund Policy</a>
+        <a href="/blog" style="color:#475569;">Blog</a>
+      </nav>
+    </footer>
   </div>
   <script type="module" src="/index.tsx"></script>
 </body>

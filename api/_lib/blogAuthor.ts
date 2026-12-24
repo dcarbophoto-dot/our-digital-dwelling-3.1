@@ -13,8 +13,9 @@ export const DEFAULT_BLOG_AUTHOR: BlogAuthor = {
   slug: 'dennis-m-carbo',
   name: 'Dennis M. Carbo',
   url: `${SITE_URL}/author/dennis-m-carbo`,
-  bio: 'Author at Our Digital Dwelling.',
-  // Optional: fill in jobTitle and social profile URLs (e.g. LinkedIn, Instagram, YouTube) when ready.
+  jobTitle: 'Founder',
+  bio: 'Founder of Our Digital Dwelling Inc. Builds practical virtual staging and real estate photo editing tools for agents and writes guides on listing photography and MLS compliance.',
+  // Optional: fill in personal profile URLs (e.g. LinkedIn, Instagram, YouTube) in sameAs when ready.
 };
 
 export const BLOG_AUTHORS: readonly BlogAuthor[] = [DEFAULT_BLOG_AUTHOR];
