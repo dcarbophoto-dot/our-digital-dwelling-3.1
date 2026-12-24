@@ -16,8 +16,8 @@ export const ChristmasTreeButton: React.FC<ChristmasTreeButtonProps> = ({
 }) => {
   const baseClasses =
     variant === 'nav'
-      ? 'w-10 h-10 rounded-full flex items-center justify-center transition-all relative shrink-0'
-      : 'p-2 rounded-full flex items-center justify-center transition-all relative shrink-0';
+      ? 'w-11 h-11 rounded-full flex items-center justify-center transition-all relative shrink-0'
+      : 'w-11 h-11 rounded-full flex items-center justify-center transition-all relative shrink-0';
 
   const stateClasses = isActive
     ? 'bg-gradient-to-br from-[#c81e2b] to-[#14532d] border border-amber-300/80 shadow-lg shadow-red-600/35 ring-2 ring-red-500/30 scale-105 hover:brightness-110'

@@ -33,13 +33,13 @@ const ContactUs: React.FC<ContactUsProps> = ({ onClose }) => {
             </section>
 
             <section>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-widest text-sm">Enterprise & Partnerships</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-widest text-sm">Billing &amp; Refund Disputes</h2>
               <p className="mb-4">
-                Interested in volume licensing for your entire brokerage or enterprise API access?
+                Questions about a Stripe charge, duplicate billing, or render quality refunds? We answer billing disputes within 48 business hours.
               </p>
               <div className="flex items-center gap-3 text-indigo-600 dark:text-indigo-400 font-bold">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                <a href="mailto:partners@ourdigitaldwelling.com">partners@ourdigitaldwelling.com</a>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                <a href="mailto:disputes@ourdigitaldwelling.com">disputes@ourdigitaldwelling.com</a>
               </div>
             </section>
 

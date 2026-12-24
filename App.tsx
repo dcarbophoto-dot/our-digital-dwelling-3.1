@@ -1549,7 +1549,7 @@ const App: React.FC = () => {
   if (authLoading || !isStorageReady) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <h1 className="sr-only">Virtual Staging &amp; Real Estate Photo Editing</h1>
+        <h1 className="sr-only">Virtual Staging &amp; Real Estate Photo Editing for Realtors&reg;</h1>
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
@@ -1781,52 +1781,87 @@ const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white overflow-x-hidden relative transition-colors">
         {isChristmasMode && <ChristmasAmbientOverlay />}
-        <header className="fixed top-0 left-0 right-0 z-[60] bg-white/80 dark:bg-slate-950/80 christmas:bg-[#082215]/92 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 christmas:border-red-900/60 px-6 py-4 flex items-center justify-between transition-colors">
+        <header className="fixed top-0 left-0 right-0 z-[60] bg-white/90 dark:bg-slate-950/90 christmas:bg-[#082215]/95 backdrop-blur-md border-b border-slate-100 dark:border-slate-800 christmas:border-red-900/60 transition-colors">
           {isChristmasMode && <ChristmasTopBarDecor />}
-          <div className="flex items-center gap-2">
-            <div className="relative bg-indigo-600 dark:bg-indigo-500 p-2 rounded-lg">
-              {isChristmasMode && <ChristmasBrandHolly />}
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <div className="px-3 sm:px-6 py-2 md:py-3.5 flex items-center justify-between gap-1.5 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div className="relative bg-indigo-600 dark:bg-indigo-500 p-1.5 sm:p-2 rounded-lg">
+                {isChristmasMode && <ChristmasBrandHolly />}
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </div>
+              <span className="text-[13px] sm:text-lg xl:text-xl font-black tracking-tight uppercase whitespace-nowrap">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
             </div>
-            <span className="text-xl font-black tracking-tight uppercase">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
-          </div>
 
-          {/* TOP CENTER BUTTON */}
-          <div className="absolute left-1/2 -translate-x-1/2 hidden xl:block">
-            <button onClick={() => setShowFreeTrialPromo(true)} className="bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-6 py-2 rounded-full text-xs font-black uppercase tracking-widest shadow-lg shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-105 hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all">Start your FREE Trial Today!</button>
-          </div>
+            {/* DESKTOP PRIMARY CTA (visible across md, lg, xl, 2xl without overlapping nav) */}
+            <button onClick={() => setShowFreeTrialPromo(true)} className="hidden md:inline-flex items-center justify-center min-h-[44px] bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-4 xl:px-6 py-2 rounded-full text-[11px] xl:text-xs font-black uppercase tracking-wider xl:tracking-widest whitespace-nowrap shrink-0 shadow-lg shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-105 hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all">Start your FREE Trial Today!</button>
 
-          <div className="flex items-center gap-3">
-             <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
-               <a href="/virtual-staging-software" className="hidden md:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Software</a>
-               <a href="/vs" className="hidden lg:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Compare</a>
-               <a href="/about" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">About</a>
-               <a href="/blog" className="text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
-               <a href="/blog/topic/exterior-photo-editing" className="hidden 2xl:inline-block text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
-             </nav>
-             <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
-             <button onClick={handleToggleDarkMode} className="p-2 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Dark Mode">
-               {(isDarkMode || isChristmasMode) ? <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
-             </button>
-             <button onClick={() => setShowAuth(true)} className="bg-slate-900 dark:bg-slate-800 christmas:bg-[#14532d] christmas:border christmas:border-emerald-500/40 christmas:hover:bg-[#166534] text-white px-6 py-2 rounded-xl text-sm font-bold hover:bg-slate-800 dark:hover:bg-slate-700 transition-all shadow-lg shadow-slate-900/10">Sign In</button>
+            <div className="flex items-center gap-0.5 sm:gap-2 xl:gap-3 shrink-0">
+               <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1 lg:gap-2">
+                 <a href="/virtual-staging-software#pricing" className="min-h-[44px] inline-flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Pricing</a>
+                 <a href="/vs" className="min-h-[44px] inline-flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Compare</a>
+                 <a href="/about" className="min-h-[44px] inline-flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">About</a>
+                 <a href="/blog" className="min-h-[44px] inline-flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
+                 <a href="/blog/topic/exterior-photo-editing" className="hidden 2xl:inline-flex min-h-[44px] items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
+               </nav>
+               <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+               <button onClick={handleToggleDarkMode} aria-label="Toggle Dark Mode" className="w-11 h-11 inline-flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0" title="Toggle Dark Mode">
+                 {(isDarkMode || isChristmasMode) ? <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
+               </button>
+               <button onClick={() => setShowAuth(true)} className="min-h-[44px] inline-flex items-center justify-center bg-slate-900 dark:bg-slate-800 christmas:bg-[#14532d] christmas:border christmas:border-emerald-500/40 christmas:hover:bg-[#166534] text-white px-3 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap hover:bg-slate-800 dark:hover:bg-slate-700 transition-all shadow-lg shadow-slate-900/10">Sign In</button>
+            </div>
           </div>
+          <nav aria-label="Mobile navigation" className="lg:hidden border-t border-slate-100 dark:border-slate-800/80 christmas:border-red-900/50 px-2 flex items-center justify-around">
+            <a href="/virtual-staging-software#pricing" className="min-h-[44px] inline-flex items-center justify-center px-3 text-sm font-bold text-indigo-600 dark:text-indigo-400">Pricing</a>
+            <a href="/vs" className="min-h-[44px] inline-flex items-center justify-center px-3 text-sm font-bold text-slate-600 dark:text-slate-300">Compare</a>
+            <a href="/about" className="min-h-[44px] inline-flex items-center justify-center px-3 text-sm font-bold text-slate-600 dark:text-slate-300">About</a>
+            <a href="/blog" className="min-h-[44px] inline-flex items-center justify-center px-3 text-sm font-bold text-slate-600 dark:text-slate-300">Blog</a>
+          </nav>
         </header>
 
-        <section className="pt-32 pb-20 px-6">
-          <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-16">
-            <div className="flex-1 space-y-8">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-full border border-emerald-200 dark:border-emerald-800/50">
-                <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-                <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest">High Quality 4K downloads now free!</span>
+        <section className="pt-[144px] lg:pt-28 pb-16 sm:pb-20 px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
+            <div className="flex-1 w-full space-y-5 sm:space-y-7">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-full border border-emerald-200 dark:border-emerald-800/50">
+                <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shrink-0"></span>
+                <span className="text-[11px] sm:text-xs font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-wider sm:tracking-widest">High Quality 4K downloads now free!</span>
               </div>
-              <h1 className="text-5xl lg:text-6xl font-black tracking-tighter leading-[1.1]">
-                Virtual Staging &amp; Real Estate Photo Editing
+              <h1 className="text-[1.85rem] sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[1.12] sm:leading-[1.1]">
+                Virtual Staging &amp; Real Estate Photo Editing for Realtors&reg;
               </h1>
-              <p className="text-xl text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed font-medium">
-                Our Digital Dwelling is a virtual staging and real estate photo editing platform that handles the most common Realtor® requested photo fixes — no special computer or editing skills required.
+              <p className="text-base sm:text-xl text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed font-medium">
+                Our Digital Dwelling is a virtual staging and real estate photo editing platform that handles the most common Realtor&reg; requested photo fixes — no special computer or editing skills required.
               </p>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
+
+              <div className="bg-slate-50 dark:bg-slate-900 p-4 sm:p-6 rounded-3xl sm:rounded-[2rem] border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
+                <button onClick={() => setShowFreeTrialPromo(true)} className="w-full min-h-[52px] bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-6 sm:px-8 py-3.5 sm:py-4 rounded-2xl text-base sm:text-lg font-black shadow-xl shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all uppercase tracking-wide">Sign up for our FREE TRIAL</button>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 text-center">
+                  7 free credits to try every tool — no credit card required.
+                </p>
+                <div className="flex items-center gap-3 sm:gap-4 pt-1">
+                  <div className="flex gap-2.5 text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                  </div>
+                  <p className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 leading-relaxed">Works on your smartphone, tablet or computer, high quality image ready in seconds for download!</p>
+                </div>
+                <div className="pt-3.5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  <div className="flex items-center gap-2 min-h-[28px]">
+                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                    <span>Payments via <strong className="text-slate-900 dark:text-white">Stripe</strong> · Cancel anytime</span>
+                  </div>
+                  <a href="/mls-compliance" className="flex items-center gap-2 min-h-[28px] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Built-in <strong className="text-slate-900 dark:text-white">NAR/MLS watermarks</strong></span>
+                  </a>
+                  <a href="/privacy" className="flex items-center gap-2 min-h-[28px] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span><strong className="text-slate-900 dark:text-white">Private</strong> listing photo storage</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 pt-2">
                 {[
                   "Declutter room, counter, shelves",
                   "Empty room completely",
@@ -1850,34 +1885,9 @@ const App: React.FC = () => {
                 ))}
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-200 dark:border-slate-800 mt-8 space-y-6">
-                <div className="flex items-center gap-4">
-                  <div className="flex gap-3 text-indigo-600 dark:text-indigo-400 shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                  </div>
-                  <p className="text-sm font-bold text-slate-700 dark:text-slate-300 leading-relaxed">Works on your smartphone, tablet or computer, high quality image ready in seconds for download!</p>
-                </div>
-                <button onClick={() => setShowFreeTrialPromo(true)} className="w-full bg-indigo-600 dark:bg-[#4adb17] christmas:bg-[#c81e2b] text-white px-8 py-4 rounded-2xl text-lg font-black shadow-xl shadow-indigo-600/20 dark:shadow-[#4adb17]/20 christmas:shadow-red-600/35 hover:scale-[1.02] hover:bg-indigo-500 dark:hover:bg-[#3cae12] christmas:hover:bg-[#a51622] christmas:ring-1 christmas:ring-amber-300/40 transition-all uppercase tracking-wide">Sign up for our FREE TRIAL</button>
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300 text-center">
-                  7 free credits to try every tool — no credit card required.
-                </p>
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  <div className="flex items-center gap-2">
-                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-                    <span>Payments via <strong className="text-slate-900 dark:text-white">Stripe</strong> · Cancel anytime</span>
-                  </div>
-                  <a href="/mls-compliance" className="flex items-center gap-2 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Built-in <strong className="text-slate-900 dark:text-white">NAR/MLS watermarks</strong></span>
-                  </a>
-                  <a href="/privacy" className="flex items-center gap-2 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                    <svg className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <span><strong className="text-slate-900 dark:text-white">Private</strong> listing photo storage</span>
-                  </a>
-                </div>
-              </div>
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-400 border-l-2 border-slate-300 dark:border-slate-700 pl-3.5 leading-relaxed">
+                Built for individual agents staging their own listings — if you need volume, API, or white-label options, this isn&apos;t your tool.
+              </p>
             </div>
             <div className="flex-1 relative w-full flex flex-col items-center">
               <div className="mb-6 inline-flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-full shadow-sm border border-indigo-100 dark:border-indigo-800/50">
@@ -2174,7 +2184,7 @@ const App: React.FC = () => {
           </div>
         </footer>
 
-        <div className="fixed bottom-8 right-8 flex flex-col gap-3 z-[100]">
+        <div className="hidden md:flex fixed bottom-8 right-8 flex-col gap-3 z-[100]">
           <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer" className="bg-white/90 dark:bg-slate-800/90 backdrop-blur-md p-3.5 rounded-full shadow-2xl border border-slate-100 dark:border-slate-700 hover:scale-110 transition-transform text-pink-600 dark:text-pink-400" title="Follow @ourdigitaldwelling on Instagram">
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
           </a>
@@ -2246,13 +2256,13 @@ const App: React.FC = () => {
           </div>
           {isForgotPasswordView ? (
             <form onSubmit={handleResetPassword} className="space-y-4">
-              <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-slate-900 dark:text-white" placeholder="Email Address" />
-              <button className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-xl shadow-indigo-600/20">Get Reset Link</button>
-              <button type="button" onClick={() => setIsForgotPasswordView(false)} className="w-full text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-300 transition-colors">Back</button>
+              <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={e => setEmail(e.target.value)} className="w-full min-h-[48px] bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-3.5 text-base text-slate-900 dark:text-white" placeholder="Email Address" />
+              <button className="w-full min-h-[48px] bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-xl shadow-indigo-600/20">Get Reset Link</button>
+              <button type="button" onClick={() => setIsForgotPasswordView(false)} className="w-full min-h-[44px] text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-300 transition-colors">Back</button>
             </form>
           ) : (
             <>
-              <button onClick={handleGoogleAuth} className="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-4 rounded-2xl shadow-sm mb-6 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+              <button onClick={handleGoogleAuth} className="w-full min-h-[48px] flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold py-4 rounded-2xl shadow-sm mb-6 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
                 <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
                   <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
@@ -2263,10 +2273,10 @@ const App: React.FC = () => {
               </button>
               <div className="flex items-center gap-4 my-6"><div className="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div><span className="text-xs font-bold text-slate-400 uppercase tracking-widest">or</span><div className="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div></div>
               <form onSubmit={handleAuth} className="space-y-4">
-                <input type="email" required value={email} onChange={e => setEmail(e.target.value)} className="w-full bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-slate-900 dark:text-white" placeholder="Email Address" />
-                <input type="password" required value={password} onChange={e => setPassword(e.target.value)} className="w-full bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-4 text-slate-900 dark:text-white" placeholder="Password" />
-                {isLoginView && <button type="button" onClick={() => setIsForgotPasswordView(true)} className="w-full text-right text-[10px] font-bold text-slate-400 hover:text-slate-300 transition-colors">Forgot password?</button>}
-                <button className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-xl shadow-indigo-600/20">{isLoginView ? 'Sign In' : 'Create Account'}</button>
+                <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={e => setEmail(e.target.value)} className="w-full min-h-[48px] bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-3.5 text-base text-slate-900 dark:text-white" placeholder="Email Address" />
+                <input type="password" autoComplete={isLoginView ? 'current-password' : 'new-password'} required value={password} onChange={e => setPassword(e.target.value)} className="w-full min-h-[48px] bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-3.5 text-base text-slate-900 dark:text-white" placeholder="Password" />
+                {isLoginView && <button type="button" onClick={() => setIsForgotPasswordView(true)} className="w-full min-h-[44px] text-right text-xs font-bold text-slate-400 hover:text-slate-300 transition-colors">Forgot password?</button>}
+                <button className="w-full min-h-[48px] bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-xl shadow-indigo-600/20">{isLoginView ? 'Sign In' : 'Create Account'}</button>
                 {!isLoginView && (
                   <div className="space-y-1 pt-2 text-center">
                     <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Includes 7 free credits — no credit card required.</p>
@@ -2274,9 +2284,9 @@ const App: React.FC = () => {
                   </div>
                 )}
               </form>
-              <div className="mt-8 text-center space-y-4">
-                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{isLoginView ? "Don't have an account?" : "Already have an account?"}<button onClick={() => setIsLoginView(!isLoginView)} className="ml-1 text-indigo-600 dark:text-indigo-400 hover:underline">{isLoginView ? 'Sign Up' : 'Sign In'}</button></div>
-                <button onClick={() => setShowAuth(false)} className="block w-full text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-300 transition-colors text-center">Back to Welcome Page</button>
+              <div className="mt-6 text-center space-y-2">
+                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">{isLoginView ? "Don't have an account?" : "Already have an account?"}<button onClick={() => setIsLoginView(!isLoginView)} className="ml-1 inline-flex items-center min-h-[44px] px-1 text-indigo-600 dark:text-indigo-400 hover:underline">{isLoginView ? 'Sign Up' : 'Sign In'}</button></div>
+                <button onClick={() => setShowAuth(false)} className="block w-full min-h-[44px] text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-slate-300 transition-colors text-center">Back to Welcome Page</button>
               </div>
             </>
           )}

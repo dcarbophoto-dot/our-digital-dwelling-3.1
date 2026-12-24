@@ -458,6 +458,7 @@ export function renderShell(opts: PageShellOptions): string {
     .brand {
       display: inline-flex;
       align-items: center;
+      min-height: 44px;
       gap: 0.625rem;
       color: var(--text);
       font-weight: 900;
@@ -479,9 +480,13 @@ export function renderShell(opts: PageShellOptions): string {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.75rem 1rem;
+      gap: 0.25rem 0.65rem;
     }
     .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.25rem 0.35rem;
       font-size: 0.875rem;
       font-weight: 700;
       color: var(--text-muted);
@@ -491,8 +496,10 @@ export function renderShell(opts: PageShellOptions): string {
       background: transparent;
       border: 1px solid var(--border);
       color: var(--text-muted);
-      width: 2.25rem;
-      height: 2.25rem;
+      width: 2.75rem;
+      height: 2.75rem;
+      min-width: 44px;
+      min-height: 44px;
       border-radius: 9999px;
       display: inline-flex;
       align-items: center;
@@ -501,6 +508,10 @@ export function renderShell(opts: PageShellOptions): string {
     }
     .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
     .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
       background: var(--accent);
       color: #ffffff;
       padding: 0.55rem 1.15rem;
@@ -509,6 +520,29 @@ export function renderShell(opts: PageShellOptions): string {
       font-weight: 800;
     }
     .cta-btn:hover { background: var(--accent-hover); color: #ffffff; }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .secondary-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .secondary-link:hover { text-decoration: underline; }
+    .hero-note {
+      margin: 0.85rem 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      max-width: 44rem;
+    }
 
     .site-main {
       flex: 1;
@@ -1029,20 +1063,25 @@ export function renderShell(opts: PageShellOptions): string {
 
     .compare-table-wrap {
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin: 1.5rem 0 2rem;
       border: 1px solid var(--border);
       border-radius: 1rem;
       background: var(--surface);
     }
+    .prose .compare-table,
     .compare-table {
+      display: table;
       width: 100%;
       border-collapse: collapse;
       font-size: 0.9375rem;
       margin: 0 !important;
+      overflow: visible;
     }
     .compare-table th,
     .compare-table td {
       padding: 0.85rem 1rem;
+      border: none;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: top;
@@ -1055,6 +1094,115 @@ export function renderShell(opts: PageShellOptions): string {
     }
     .compare-table tbody tr:last-child td {
       border-bottom: none;
+    }
+    @media (max-width: 640px) {
+      .site-header {
+        padding: 0.65rem 1rem;
+      }
+      .header-inner {
+        gap: 0.35rem 0.75rem;
+      }
+      .brand {
+        font-size: 1rem;
+      }
+      .nav-actions {
+        width: 100%;
+        gap: 0.15rem 0.5rem;
+      }
+      .nav-actions .cta-btn {
+        margin-left: auto;
+        padding: 0.5rem 0.95rem;
+        font-size: 0.8125rem;
+      }
+      .site-main {
+        padding: 1.5rem 1rem 3.5rem;
+      }
+      .breadcrumbs {
+        margin-bottom: 0.85rem;
+      }
+      .blog-index-header {
+        margin-bottom: 1.75rem;
+        padding-bottom: 1.25rem;
+      }
+      .blog-index-header h1 {
+        font-size: 1.75rem;
+        line-height: 1.15;
+      }
+      .topic-intro {
+        font-size: 0.975rem;
+        margin-top: 0.65rem;
+      }
+      .hero-actions .cta-btn {
+        width: 100%;
+      }
+      .compare-table-wrap:has(.stack-table) {
+        position: relative;
+        border: none;
+        background: transparent;
+        overflow-x: hidden;
+      }
+      .prose .stack-table,
+      .stack-table,
+      .stack-table tbody,
+      .stack-table tr,
+      .stack-table td {
+        display: block;
+        width: 100%;
+      }
+      .stack-table thead,
+      .stack-table thead tr,
+      .stack-table thead th {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .stack-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .stack-table tr {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 0.875rem;
+        padding: 0.35rem 0.9rem;
+      }
+      .stack-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0.55rem 0;
+        border-bottom: 1px solid var(--border);
+        text-align: right;
+        font-size: 0.9rem;
+      }
+      .stack-table td:last-child {
+        border-bottom: none;
+      }
+      .stack-table td::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-soft);
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .stack-table td:first-child {
+        font-size: 1rem;
+        color: var(--text);
+      }
     }
     .faq-section {
       margin: 2.5rem 0;
@@ -1140,7 +1288,7 @@ export function renderShell(opts: PageShellOptions): string {
       </a>
       <nav class="nav-actions" aria-label="Main navigation">
         <a href="/" class="nav-link">Home</a>
-        <a href="/virtual-staging-software" class="nav-link${activeNavSlug === 'virtual-staging-software' ? ' active' : ''}">Software</a>
+        <a href="/virtual-staging-software#pricing" class="nav-link${activeNavSlug === 'virtual-staging-software' ? ' active' : ''}">Pricing</a>
         <a href="/vs" class="nav-link${activeNavSlug === 'vs' ? ' active' : ''}">Compare</a>
         <a href="/about" class="nav-link${activeNavSlug === 'about' ? ' active' : ''}">About</a>
         ${opts.showBlogNavLink !== false ? `<a href="/blog" class="nav-link${activeNavSlug === 'blog' ? ' active' : ''}">Blog</a>` : ''}

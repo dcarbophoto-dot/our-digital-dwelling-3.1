@@ -130,7 +130,7 @@ function renderFaqSection(items: FaqItem[], heading = 'Frequently asked question
 function renderPricingTableHtml(): string {
   return `
     <div class="compare-table-wrap">
-      <table class="compare-table">
+      <table class="compare-table stack-table">
         <thead>
           <tr>
             <th scope="col">Plan or Credit Pack</th>
@@ -142,53 +142,53 @@ function renderPricingTableHtml(): string {
         </thead>
         <tbody>
           <tr>
-            <td><strong>Free Trial</strong></td>
-            <td>$0</td>
-            <td>7 credits (1 credit per edit during trial)</td>
-            <td>Free</td>
-            <td>No credit card required</td>
+            <td data-label="Plan or Credit Pack"><strong>Free Trial</strong></td>
+            <td data-label="Price">$0</td>
+            <td data-label="Credits Included">7 credits (1 credit per edit during trial)</td>
+            <td data-label="Cost per Credit">Free</td>
+            <td data-label="Billing Type">No credit card required</td>
           </tr>
           <tr>
-            <td><strong>Basic Plan</strong></td>
-            <td>$29.99 / mo</td>
-            <td>20 monthly credits</td>
-            <td>$1.50</td>
-            <td>Monthly via Stripe (cancel anytime)</td>
+            <td data-label="Plan or Credit Pack"><strong>Basic Plan</strong></td>
+            <td data-label="Price">$29.99 / mo</td>
+            <td data-label="Credits Included">20 monthly credits</td>
+            <td data-label="Cost per Credit">$1.50</td>
+            <td data-label="Billing Type">Monthly via Stripe (cancel anytime)</td>
           </tr>
           <tr>
-            <td><strong>Standard Plan</strong></td>
-            <td>$49.99 / mo</td>
-            <td>45 monthly credits</td>
-            <td>$1.11</td>
-            <td>Monthly via Stripe (cancel anytime)</td>
+            <td data-label="Plan or Credit Pack"><strong>Standard Plan</strong></td>
+            <td data-label="Price">$49.99 / mo</td>
+            <td data-label="Credits Included">45 monthly credits</td>
+            <td data-label="Cost per Credit">$1.11</td>
+            <td data-label="Billing Type">Monthly via Stripe (cancel anytime)</td>
           </tr>
           <tr>
-            <td><strong>Premium Plan</strong></td>
-            <td>$99.99 / mo</td>
-            <td>100 monthly credits</td>
-            <td>$1.00</td>
-            <td>Monthly via Stripe (cancel anytime)</td>
+            <td data-label="Plan or Credit Pack"><strong>Premium Plan</strong></td>
+            <td data-label="Price">$99.99 / mo</td>
+            <td data-label="Credits Included">100 monthly credits</td>
+            <td data-label="Cost per Credit">$1.00</td>
+            <td data-label="Billing Type">Monthly via Stripe (cancel anytime)</td>
           </tr>
           <tr>
-            <td><strong>25 Credit Pack</strong></td>
-            <td>$39.99</td>
-            <td>25 credits</td>
-            <td>$1.60</td>
-            <td>One-time pay-as-you-go</td>
+            <td data-label="Plan or Credit Pack"><strong>25 Credit Pack</strong></td>
+            <td data-label="Price">$39.99</td>
+            <td data-label="Credits Included">25 credits</td>
+            <td data-label="Cost per Credit">$1.60</td>
+            <td data-label="Billing Type">One-time pay-as-you-go</td>
           </tr>
           <tr>
-            <td><strong>50 Credit Pack</strong></td>
-            <td>$69.99</td>
-            <td>50 credits</td>
-            <td>$1.40</td>
-            <td>One-time pay-as-you-go</td>
+            <td data-label="Plan or Credit Pack"><strong>50 Credit Pack</strong></td>
+            <td data-label="Price">$69.99</td>
+            <td data-label="Credits Included">50 credits</td>
+            <td data-label="Cost per Credit">$1.40</td>
+            <td data-label="Billing Type">One-time pay-as-you-go</td>
           </tr>
           <tr>
-            <td><strong>100 Credit Pack</strong></td>
-            <td>$119.99</td>
-            <td>100 credits</td>
-            <td>$1.20</td>
-            <td>One-time pay-as-you-go</td>
+            <td data-label="Plan or Credit Pack"><strong>100 Credit Pack</strong></td>
+            <td data-label="Price">$119.99</td>
+            <td data-label="Credits Included">100 credits</td>
+            <td data-label="Cost per Credit">$1.20</td>
+            <td data-label="Billing Type">One-time pay-as-you-go</td>
           </tr>
         </tbody>
       </table>
@@ -199,7 +199,7 @@ function renderPricingTableHtml(): string {
 function renderCreditCostTableHtml(): string {
   return `
     <div class="compare-table-wrap">
-      <table class="compare-table">
+      <table class="compare-table stack-table">
         <thead>
           <tr>
             <th scope="col">Listing Photo Fix</th>
@@ -209,34 +209,34 @@ function renderCreditCostTableHtml(): string {
         </thead>
         <tbody>
           <tr>
-            <td>Add/Remove Objects, Interior or Exterior Declutter, Sky Replacement, Custom Refinement</td>
-            <td>1 credit</td>
-            <td>$1.00 &ndash; $1.60</td>
+            <td data-label="Listing Photo Fix">Add/Remove Objects, Interior or Exterior Declutter, Sky Replacement, Custom Refinement</td>
+            <td data-label="Credits (Paid Plans)">1 credit</td>
+            <td data-label="Typical Cost">$1.00 &ndash; $1.60</td>
           </tr>
           <tr>
-            <td>Lawn Replacement (lush green grass)</td>
-            <td>2 credits</td>
-            <td>$2.00 &ndash; $3.20</td>
+            <td data-label="Listing Photo Fix">Lawn Replacement (lush green grass)</td>
+            <td data-label="Credits (Paid Plans)">2 credits</td>
+            <td data-label="Typical Cost">$2.00 &ndash; $3.20</td>
           </tr>
           <tr>
-            <td>Sunny Day Overhaul (sky + sunlight + yard refresh)</td>
-            <td>3 credits</td>
-            <td>$3.00 &ndash; $4.80</td>
+            <td data-label="Listing Photo Fix">Sunny Day Overhaul (sky + sunlight + yard refresh)</td>
+            <td data-label="Credits (Paid Plans)">3 credits</td>
+            <td data-label="Typical Cost">$3.00 &ndash; $4.80</td>
           </tr>
           <tr>
-            <td>Full Interior Virtual Staging (9 styles) or Empty the Room</td>
-            <td>4 credits</td>
-            <td>$4.00 &ndash; $6.40</td>
+            <td data-label="Listing Photo Fix">Full Interior Virtual Staging (9 styles) or Empty the Room</td>
+            <td data-label="Credits (Paid Plans)">4 credits</td>
+            <td data-label="Typical Cost">$4.00 &ndash; $6.40</td>
           </tr>
           <tr>
-            <td>Day-to-Dusk Twilight Conversion or Season Change (Spring/Summer/Autumn/Winter)</td>
-            <td>5 credits</td>
-            <td>$5.00 &ndash; $8.00</td>
+            <td data-label="Listing Photo Fix">Day-to-Dusk Twilight Conversion or Season Change (Spring/Summer/Autumn/Winter)</td>
+            <td data-label="Credits (Paid Plans)">5 credits</td>
+            <td data-label="Typical Cost">$5.00 &ndash; $8.00</td>
           </tr>
           <tr>
-            <td>High-Quality 4K Download &amp; NAR/MLS Disclosure Watermarks</td>
-            <td>0 credits</td>
-            <td>Included free</td>
+            <td data-label="Listing Photo Fix">High-Quality 4K Download &amp; NAR/MLS Disclosure Watermarks</td>
+            <td data-label="Credits (Paid Plans)">0 credits</td>
+            <td data-label="Typical Cost">Included free</td>
           </tr>
         </tbody>
       </table>
@@ -299,8 +299,13 @@ export function renderVirtualStagingSoftwarePage(activeTopics: ActiveBlogTopic[]
   const bodyHtml = `
     ${breadcrumbsHtml}
     <header class="blog-index-header">
-      <h1>Virtual Staging Software for Real Estate Agents</h1>
+      <h1>Virtual Staging Software &amp; Pricing for Real Estate Agents</h1>
       <p class="topic-intro">Our Digital Dwelling is self-serve virtual staging software built for the photo fixes Realtors&reg; request every week: furnishing vacant rooms, emptying cluttered spaces, swapping gray skies and brown grass, and converting daytime exteriors to twilight in seconds &mdash; with published pricing, free 4K downloads, and built-in MLS disclosure watermarks.</p>
+      <div class="hero-actions">
+        <a href="/" class="cta-btn">Start 7-Credit Free Trial</a>
+        <a href="#pricing" class="secondary-link">Jump to pricing table &darr;</a>
+      </div>
+      <p class="hero-note">7 free credits &mdash; no credit card required. Built for individual agents staging their own listings &mdash; if you need volume, API, or white-label options, this isn&rsquo;t your tool.</p>
     </header>
 
     <div class="prose">
@@ -326,7 +331,7 @@ export function renderVirtualStagingSoftwarePage(activeTopics: ActiveBlogTopic[]
         </div>
       </div>
 
-      <h2>Published plans and credit pricing</h2>
+      <h2 id="pricing">Published plans and credit pricing</h2>
       <p>Every plan and pack gives access to every interior and exterior tool, plus free 4K downloads. Subscriptions bill through Stripe and can be changed or canceled anytime in the customer portal.</p>
       ${renderPricingTableHtml()}
 
@@ -1147,7 +1152,7 @@ export function renderContactPage(activeTopics: ActiveBlogTopic[]): string {
     ${breadcrumbsHtml}
     <header class="blog-index-header">
       <h1>Contact Our Digital Dwelling</h1>
-      <p class="topic-intro">Direct email support for listing photo questions, billing and disputes, brokerage licensing, and legal or privacy requests.</p>
+      <p class="topic-intro">Built for individual real estate agents &mdash; direct email support for listing photo questions, billing and disputes, and legal or privacy requests.</p>
     </header>
 
     <div class="prose">
@@ -1161,11 +1166,6 @@ export function renderContactPage(activeTopics: ActiveBlogTopic[]): string {
           <h3>Billing &amp; Refund Disputes</h3>
           <p>Questions about a Stripe charge, duplicate billing, or render quality refunds. We answer billing disputes within 48 business hours.</p>
           <p style="margin-top:0.75rem;"><a href="mailto:disputes@ourdigitaldwelling.com"><strong>disputes@ourdigitaldwelling.com</strong></a></p>
-        </div>
-        <div class="trust-box">
-          <h3>Brokerage &amp; Partnerships</h3>
-          <p>Interested in volume licensing for a real estate team or brokerage?</p>
-          <p style="margin-top:0.75rem;"><a href="mailto:partners@ourdigitaldwelling.com"><strong>partners@ourdigitaldwelling.com</strong></a></p>
         </div>
         <div class="trust-box">
           <h3>Legal &amp; Privacy Inquiries</h3>
@@ -1194,7 +1194,7 @@ export function renderContactPage(activeTopics: ActiveBlogTopic[]): string {
   return renderShell({
     title: 'Contact Us | Our Digital Dwelling',
     description:
-      'Contact Our Digital Dwelling Inc. for customer support (Mon–Fri 9am–6pm EST), billing disputes, brokerage licensing, or legal and privacy inquiries.',
+      'Contact Our Digital Dwelling Inc. for customer support (Mon–Fri 9am–6pm EST), billing disputes, or legal and privacy inquiries.',
     canonicalUrl,
     ogType: 'website',
     extraJsonLd: [breadcrumbJsonLd],

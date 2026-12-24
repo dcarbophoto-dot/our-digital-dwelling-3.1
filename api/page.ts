@@ -116,7 +116,6 @@ function renderAboutPage(activeTopics: ReturnType<typeof getActiveTopics>): stri
       <ul>
         <li><strong>Customer support (Mon&ndash;Fri, 9am&ndash;6pm EST):</strong> <a href="mailto:support@ourdigitaldwelling.com">support@ourdigitaldwelling.com</a></li>
         <li><strong>Billing &amp; refund disputes (48-business-hour response):</strong> <a href="mailto:disputes@ourdigitaldwelling.com">disputes@ourdigitaldwelling.com</a></li>
-        <li><strong>Brokerage &amp; team licensing:</strong> <a href="mailto:partners@ourdigitaldwelling.com">partners@ourdigitaldwelling.com</a></li>
         <li><strong>Community &amp; tutorials:</strong> <a href="https://www.facebook.com/share/g/1WuHB7Kb3S/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">Facebook Community Group</a>, <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer">Instagram (@ourdigitaldwelling)</a>, and <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer">YouTube (@OurDigitalDwelling)</a></li>
       </ul>
 
