@@ -1021,6 +1021,114 @@ export function renderShell(opts: PageShellOptions): string {
       font-size: 0.9375rem;
       font-weight: 700;
     }
+    .testimonials-section {
+      margin: 2.5rem 0;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+    .testimonials-eyebrow {
+      margin: 0 0 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .testimonials-section h2 {
+      margin: 0 0 0.6rem;
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .testimonials-intro {
+      margin: 0 0 1.5rem;
+      font-size: 0.975rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 42rem;
+    }
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+      gap: 1rem;
+    }
+    .testimonial-card {
+      margin: 0;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 1.35rem 1.45rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+    }
+    .testimonial-outcome {
+      margin: 0 0 0.75rem;
+      display: inline-block;
+      align-self: flex-start;
+      padding: 0.25rem 0.7rem;
+      border-radius: 9999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+    .testimonial-quote {
+      margin: 0;
+      font-size: 0.975rem;
+      line-height: 1.6;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .testimonial-author {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+    .testimonial-avatar,
+    .testimonial-monogram {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 0.75rem;
+      flex-shrink: 0;
+    }
+    .testimonial-avatar {
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .testimonial-monogram {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.875rem;
+      font-weight: 900;
+    }
+    .testimonial-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .testimonial-name {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .testimonial-role {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
     .trust-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));

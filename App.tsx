@@ -19,6 +19,7 @@ import ContactUs from './ContactUs';
 import UserGuide from './UserGuide';
 import { AdminDashboard } from './src/components/AdminDashboard';
 import { Tutorials } from './src/components/Tutorials';
+import { AgentTestimonialsSection } from './src/components/AgentTestimonialsSection';
 import MLSCompliance from './src/MLSCompliance';
 import {
   ChristmasTreeButton,
@@ -2006,6 +2007,8 @@ const App: React.FC = () => {
             </div>
           </div>
         </section>
+
+        <AgentTestimonialsSection onStartFreeTrial={() => setShowFreeTrialPromo(true)} />
 
         <section aria-label="Trust, privacy, and accountability" className="py-20 px-6 bg-white dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 transition-colors">
           <div className="max-w-7xl mx-auto space-y-12">

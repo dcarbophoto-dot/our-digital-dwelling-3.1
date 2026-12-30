@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchAllArticles, SITE_URL } from './_lib/heycatch.js';
 import { getActiveTopics } from './_lib/blogTopics.js';
 import { DEFAULT_BLOG_AUTHOR } from './_lib/blogAuthor.js';
+import { renderAboutTestimonialsHtml } from './_lib/testimonials.js';
 import {
   buildBreadcrumbJsonLd,
   escapeHtml,
@@ -90,7 +91,7 @@ function renderAboutPage(activeTopics: ReturnType<typeof getActiveTopics>): stri
         </div>
       </div>
     </section>
-
+${renderAboutTestimonialsHtml()}
     <div class="prose">
       <h2>How we protect your listings and your billing</h2>
       <div class="trust-grid">
