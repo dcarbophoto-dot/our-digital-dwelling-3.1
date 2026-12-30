@@ -27,6 +27,7 @@ import {
 } from './api/_lib/founderProfile';
 import MLSCompliance from './src/MLSCompliance';
 import {
+  isChristmasSeasonDate,
   ChristmasTreeButton,
   ChristmasBrandHolly,
   ChristmasTopBarDecor,
@@ -108,26 +109,15 @@ const App: React.FC = () => {
   const [downloadType, setDownloadType] = useState<'staged' | 'original' | 'single'>('staged');
   const [singleDownloadItemId, setSingleDownloadItemId] = useState<string | null>(null);
   const [showWatermarkMenu, setShowWatermarkMenu] = useState(false);
-  const isChristmasDefaultWindow = (date: Date = new Date()) => {
-    // Default to Christmas theme through December 28 (reverts to normal default on December 29)
-    return date.getMonth() === 11 && date.getDate() < 29;
-  };
-
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme');
-    return saved ? saved === 'dark' : true;
-  });
-  const [isChristmasMode, setIsChristmasMode] = useState(() => {
-    const now = new Date();
-    const inHolidayWindow = isChristmasDefaultWindow(now);
+  const getSavedChristmasChoiceForYear = (year: number): boolean | null => {
     try {
       const saved = localStorage.getItem('christmasSkinChoice');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (
           typeof parsed?.enabled === 'boolean' &&
-          parsed?.duringHolidayWindow === inHolidayWindow &&
-          parsed?.year === now.getFullYear()
+          parsed?.duringHolidayWindow === true &&
+          parsed?.year === year
         ) {
           return parsed.enabled;
         }
@@ -135,7 +125,19 @@ const App: React.FC = () => {
     } catch {
       // Ignore malformed stored value and fall back to seasonal default
     }
-    return inHolidayWindow;
+    return null;
+  };
+
+  const [isChristmasSeason, setIsChristmasSeason] = useState(() => isChristmasSeasonDate());
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    return saved ? saved === 'dark' : true;
+  });
+  const [isChristmasMode, setIsChristmasMode] = useState(() => {
+    const now = new Date();
+    if (!isChristmasSeasonDate(now)) return false;
+    const savedChoice = getSavedChristmasChoiceForYear(now.getFullYear());
+    return savedChoice ?? true;
   });
   
   const [isListening, setIsListening] = useState(false);
@@ -148,14 +150,40 @@ const App: React.FC = () => {
       'christmasSkinChoice',
       JSON.stringify({
         enabled,
-        duringHolidayWindow: isChristmasDefaultWindow(now),
+        duringHolidayWindow: isChristmasSeasonDate(now),
         year: now.getFullYear(),
       })
     );
   };
 
   useEffect(() => {
-    if (isChristmasMode) {
+    const syncChristmasSeason = () => {
+      const now = new Date();
+      const inSeason = isChristmasSeasonDate(now);
+      setIsChristmasSeason(prevSeason => {
+        if (prevSeason === inSeason) return prevSeason;
+        if (inSeason) {
+          const savedChoice = getSavedChristmasChoiceForYear(now.getFullYear());
+          setIsChristmasMode(savedChoice ?? true);
+        } else {
+          setIsChristmasMode(false);
+        }
+        return inSeason;
+      });
+    };
+
+    const intervalId = window.setInterval(syncChristmasSeason, 60_000);
+    window.addEventListener('focus', syncChristmasSeason);
+    document.addEventListener('visibilitychange', syncChristmasSeason);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncChristmasSeason);
+      document.removeEventListener('visibilitychange', syncChristmasSeason);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isChristmasSeason && isChristmasMode) {
       document.documentElement.classList.add('dark', 'christmas');
     } else {
       document.documentElement.classList.remove('christmas');
@@ -167,7 +195,7 @@ const App: React.FC = () => {
         localStorage.setItem('theme', 'light');
       }
     }
-  }, [isDarkMode, isChristmasMode]);
+  }, [isDarkMode, isChristmasMode, isChristmasSeason]);
 
   const handleToggleDarkMode = () => {
     if (isChristmasMode) {
@@ -180,6 +208,7 @@ const App: React.FC = () => {
   };
 
   const handleToggleChristmasMode = () => {
+    if (!isChristmasSeason) return;
     setIsChristmasMode(prev => {
       const next = !prev;
       saveChristmasChoice(next);
@@ -1576,7 +1605,9 @@ const App: React.FC = () => {
             <span className="text-xl font-black tracking-tight uppercase">Our Digital <span className="text-indigo-600 dark:text-indigo-400">Dwelling</span></span>
           </div>
           <div className="flex items-center gap-3">
-            <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+            {isChristmasSeason && (
+              <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+            )}
             <button onClick={() => { setShowFreeTrialPromo(false); setShowAuth(false); }} className="text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Back to Site</button>
           </div>
         </header>
@@ -1809,7 +1840,9 @@ const App: React.FC = () => {
                  <a href="/blog" className="min-h-[44px] inline-flex items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Blog</a>
                  <a href="/blog/topic/exterior-photo-editing" className="hidden 2xl:inline-flex min-h-[44px] items-center text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors px-2">Photo Articles</a>
                </nav>
-               <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+               {isChristmasSeason && (
+                 <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="header" />
+               )}
                <button onClick={handleToggleDarkMode} aria-label="Toggle Dark Mode" className="w-11 h-11 inline-flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0" title="Toggle Dark Mode">
                  {(isDarkMode || isChristmasMode) ? <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> : <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
                </button>
@@ -2398,7 +2431,9 @@ const App: React.FC = () => {
           )}
           <button onClick={() => fileInputRef.current?.click()} className="text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 px-4 py-2 rounded-xl shadow-md">+ Add Photos</button>
           
-          <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="nav" />
+          {isChristmasSeason && (
+            <ChristmasTreeButton isActive={isChristmasMode} onClick={handleToggleChristmasMode} variant="nav" />
+          )}
 
           <button 
             onClick={handleToggleDarkMode} 

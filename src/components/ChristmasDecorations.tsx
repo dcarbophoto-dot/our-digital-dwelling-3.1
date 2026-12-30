@@ -1,5 +1,14 @@
 import React from 'react';
 
+/**
+ * Annual Christmas theme window: December 1 through December 28 (inclusive).
+ * On December 29, the theme reverts to normal and the top-bar tree icon is hidden
+ * until December 1 of the following year.
+ */
+export function isChristmasSeasonDate(date: Date = new Date()): boolean {
+  return date.getMonth() === 11 && date.getDate() >= 1 && date.getDate() <= 28;
+}
+
 interface ChristmasTreeButtonProps {
   isActive: boolean;
   onClick: () => void;
