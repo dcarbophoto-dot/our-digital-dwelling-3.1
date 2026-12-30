@@ -75,6 +75,7 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
     outcome: 'Virtually stage rooms, fix rainy skies, and add props',
     quote:
       'Our Digital Dwelling has made it so easy for me to professionally virtually stage listing photos on my own. From entire rooms, turning a rainy day into bright sunshine, or something as small as adding a vase of flowers, it is my go to app that really makes my photos standout.',
+    photoUrl: '/testimonials/karen-cowley.jpg',
   },
 ];
 
