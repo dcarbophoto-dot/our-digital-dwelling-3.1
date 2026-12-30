@@ -7,6 +7,11 @@ import {
   getActiveTopics,
 } from './blogTopics.js';
 import { BlogAuthor, resolveArticleAuthor } from './blogAuthor.js';
+import {
+  FOUNDER_PROFILE,
+  getAbsoluteFounderPhotoUrl,
+  getFounderSameAsUrls,
+} from './founderProfile.js';
 import { applySelfContainedCopyFixes } from './blogCopyFixes.js';
 
 const sanitizeHtml: typeof sanitizeHtmlPkg =
@@ -15,6 +20,9 @@ const sanitizeHtml: typeof sanitizeHtmlPkg =
     : ((sanitizeHtmlPkg as unknown as { default: typeof sanitizeHtmlPkg }).default ?? sanitizeHtmlPkg);
 
 const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur']);
+
+const ORG_FOUNDER_IMAGE = getAbsoluteFounderPhotoUrl(SITE_URL);
+const ORG_FOUNDER_SAME_AS = getFounderSameAsUrls();
 
 const ORG_JSON_LD = {
   '@context': 'https://schema.org',
@@ -25,9 +33,11 @@ const ORG_JSON_LD = {
   logo: `${SITE_URL}/logo.svg`,
   founder: {
     '@type': 'Person',
-    name: 'Dennis M. Carbo',
-    jobTitle: 'Founder',
-    url: `${SITE_URL}/author/dennis-m-carbo`,
+    name: FOUNDER_PROFILE.name,
+    jobTitle: FOUNDER_PROFILE.jobTitle,
+    url: `${SITE_URL}${FOUNDER_PROFILE.authorPath}`,
+    ...(ORG_FOUNDER_IMAGE ? { image: ORG_FOUNDER_IMAGE } : {}),
+    ...(ORG_FOUNDER_SAME_AS.length > 0 ? { sameAs: ORG_FOUNDER_SAME_AS } : {}),
   },
   contactPoint: [
     {
@@ -979,10 +989,19 @@ export function renderShell(opts: PageShellOptions): string {
       padding: 1.75rem;
       margin: 2rem 0;
     }
+    .founder-photo,
     .founder-monogram {
-      width: 4rem;
-      height: 4rem;
+      width: 4.75rem;
+      height: 4.75rem;
       border-radius: 1rem;
+      flex-shrink: 0;
+    }
+    .founder-photo {
+      border-radius: 9999px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .founder-monogram {
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
       color: var(--accent);
@@ -992,7 +1011,6 @@ export function renderShell(opts: PageShellOptions): string {
       font-size: 1.25rem;
       font-weight: 900;
       letter-spacing: -0.02em;
-      flex-shrink: 0;
     }
     .founder-details {
       flex: 1;

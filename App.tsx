@@ -20,6 +20,11 @@ import UserGuide from './UserGuide';
 import { AdminDashboard } from './src/components/AdminDashboard';
 import { Tutorials } from './src/components/Tutorials';
 import { AgentTestimonialsSection } from './src/components/AgentTestimonialsSection';
+import {
+  FOUNDER_PROFILE,
+  getFounderPhotoUrl,
+  getFounderSocialLinks,
+} from './api/_lib/founderProfile';
 import MLSCompliance from './src/MLSCompliance';
 import {
   ChristmasTreeButton,
@@ -2071,23 +2076,60 @@ const App: React.FC = () => {
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-900 p-8 md:p-10 rounded-[2rem] border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-8">
-              <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-300 text-xl font-black shrink-0" aria-hidden="true">
-                DC
-              </div>
-              <div className="flex-1 space-y-2">
-                <p className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Founder · Our Digital Dwelling Inc.</p>
-                <h3 className="text-2xl font-black text-slate-900 dark:text-white">Built and run by Dennis M. Carbo</h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
-                  Our Digital Dwelling is run by Dennis M. Carbo at Our Digital Dwelling Inc. — built to handle the everyday listing photo fixes Realtors&reg; need most without Photoshop or multi-day turnaround times. Need help with a tricky room photo or billing question? Email <a href="mailto:support@ourdigitaldwelling.com" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">support@ourdigitaldwelling.com</a> (Mon&ndash;Fri, 9am&ndash;6pm EST).
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
-                  <a href="/about" className="text-indigo-600 dark:text-indigo-400 hover:underline">About Our Digital Dwelling &rarr;</a>
-                  <a href="/author/dennis-m-carbo" className="text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Guides by Dennis M. Carbo</a>
-                  <a href="https://www.facebook.com/share/g/1WuHB7Kb3S/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Facebook Community</a>
-                  <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Instagram</a>
-                  <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">YouTube Tutorials</a>
-                </div>
-              </div>
+              {(() => {
+                const founderPhotoUrl = getFounderPhotoUrl();
+                const founderSocialLinks = getFounderSocialLinks();
+                return (
+                  <>
+                    {founderPhotoUrl ? (
+                      <img
+                        src={founderPhotoUrl}
+                        alt={FOUNDER_PROFILE.photoAlt}
+                        width={80}
+                        height={80}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-sm shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-300 text-xl font-black shrink-0" aria-hidden="true">
+                        {FOUNDER_PROFILE.initials}
+                      </div>
+                    )}
+                    <div className="flex-1 space-y-2">
+                      <p className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">{FOUNDER_PROFILE.jobTitle} · {FOUNDER_PROFILE.company}</p>
+                      <h3 className="text-2xl font-black text-slate-900 dark:text-white">Built and run by {FOUNDER_PROFILE.name}</h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-3xl">
+                        Our Digital Dwelling is run by {FOUNDER_PROFILE.name} at {FOUNDER_PROFILE.company} — built to handle the everyday listing photo fixes Realtors&reg; need most without Photoshop or multi-day turnaround times. Need help with a tricky room photo or billing question? Email <a href={`mailto:${FOUNDER_PROFILE.supportEmail}`} className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">{FOUNDER_PROFILE.supportEmail}</a> ({FOUNDER_PROFILE.supportHours}){founderSocialLinks.length > 0 && (
+                          <>
+                            {' '}or connect on{' '}
+                            {founderSocialLinks.map((link, idx) => (
+                              <React.Fragment key={link.label}>
+                                {idx > 0 && ' or '}
+                                <a href={link.href} target="_blank" rel="noopener noreferrer" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                                  {link.label}
+                                </a>
+                              </React.Fragment>
+                            ))}
+                          </>
+                        )}.
+                      </p>
+                      <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-bold">
+                        <a href="/about" className="text-indigo-600 dark:text-indigo-400 hover:underline">About Our Digital Dwelling &rarr;</a>
+                        <a href={FOUNDER_PROFILE.authorPath} className="text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Guides by {FOUNDER_PROFILE.name}</a>
+                        {founderSocialLinks.map((link) => (
+                          <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">
+                            {link.label}
+                          </a>
+                        ))}
+                        <a href="https://www.facebook.com/share/g/1WuHB7Kb3S/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Facebook Community</a>
+                        <a href="https://instagram.com/ourdigitaldwelling" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">Instagram</a>
+                        <a href="https://www.youtube.com/@OurDigitalDwelling" target="_blank" rel="noopener noreferrer" className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline">YouTube Tutorials</a>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </section>

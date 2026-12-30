@@ -165,13 +165,20 @@ export function renderStaticHomepageTestimonialsHtml(
   if (testimonials.length === 0) return '';
 
   const cardsHtml = testimonials
-    .map(
-      (t) => `          <li style="margin-bottom:1rem;">
+    .map((t) => {
+      const altText = t.photoAlt || `${t.name}, ${t.roleOrBrokerage}`;
+      const avatarHtml = t.photoUrl
+        ? `<img src="${escapeHtml(t.photoUrl)}" alt="${escapeHtml(altText)}" width="44" height="44" style="width:2.75rem;height:2.75rem;border-radius:0.75rem;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;" />`
+        : '';
+
+      return `          <li style="margin-bottom:1rem;">
             <p style="margin:0 0 0.25rem;font-weight:700;color:#4f46e5;">${escapeHtml(t.outcome)}</p>
             <blockquote style="margin:0 0 0.35rem;color:#0f172a;">&ldquo;${escapeHtml(t.quote)}&rdquo;</blockquote>
-            <p style="margin:0;font-size:0.875rem;color:#475569;"><strong>${escapeHtml(t.name)}</strong> &mdash; ${escapeHtml(t.roleOrBrokerage)}</p>
-          </li>`
-    )
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+              ${avatarHtml}<p style="margin:0;font-size:0.875rem;color:#475569;"><strong>${escapeHtml(t.name)}</strong> &mdash; ${escapeHtml(t.roleOrBrokerage)}</p>
+            </div>
+          </li>`;
+    })
     .join('\n');
 
   return `

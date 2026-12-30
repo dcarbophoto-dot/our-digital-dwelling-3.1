@@ -1,4 +1,9 @@
 import { HeyCatchArticleSummary, SITE_URL } from './heycatch.js';
+import {
+  FOUNDER_PROFILE,
+  getAbsoluteFounderPhotoUrl,
+  getFounderSameAsUrls,
+} from './founderProfile.js';
 
 export interface BlogAuthor {
   slug: string;
@@ -6,16 +11,21 @@ export interface BlogAuthor {
   url: string;
   bio: string;
   jobTitle?: string;
+  image?: string;
   sameAs?: string[];
 }
 
+const founderSameAs = getFounderSameAsUrls();
+const founderImage = getAbsoluteFounderPhotoUrl(SITE_URL);
+
 export const DEFAULT_BLOG_AUTHOR: BlogAuthor = {
   slug: 'dennis-m-carbo',
-  name: 'Dennis M. Carbo',
-  url: `${SITE_URL}/author/dennis-m-carbo`,
-  jobTitle: 'Founder',
+  name: FOUNDER_PROFILE.name,
+  url: `${SITE_URL}${FOUNDER_PROFILE.authorPath}`,
+  jobTitle: FOUNDER_PROFILE.jobTitle,
   bio: 'Founder of Our Digital Dwelling Inc. Builds practical virtual staging and real estate photo editing tools for agents and writes guides on listing photography and MLS compliance.',
-  // Optional: fill in personal profile URLs (e.g. LinkedIn, Instagram, YouTube) in sameAs when ready.
+  ...(founderImage ? { image: founderImage } : {}),
+  ...(founderSameAs.length > 0 ? { sameAs: founderSameAs } : {}),
 };
 
 export const BLOG_AUTHORS: readonly BlogAuthor[] = [DEFAULT_BLOG_AUTHOR];

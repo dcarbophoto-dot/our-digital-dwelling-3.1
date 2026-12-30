@@ -2,6 +2,13 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { fetchAllArticles, SITE_URL } from './_lib/heycatch.js';
 import { getActiveTopics } from './_lib/blogTopics.js';
 import { DEFAULT_BLOG_AUTHOR } from './_lib/blogAuthor.js';
+import {
+  FOUNDER_PROFILE,
+  getAbsoluteFounderPhotoUrl,
+  getFounderPhotoUrl,
+  getFounderSameAsUrls,
+  getFounderSocialLinks,
+} from './_lib/founderProfile.js';
 import { renderAboutTestimonialsHtml } from './_lib/testimonials.js';
 import {
   buildBreadcrumbJsonLd,
@@ -49,6 +56,20 @@ function renderAboutPage(activeTopics: ReturnType<typeof getActiveTopics>): stri
     { name: 'Home', url: `${SITE_URL}/` },
     { name: 'About', url: canonicalUrl },
   ]);
+  const founderPhotoUrl = getFounderPhotoUrl();
+  const founderAbsolutePhotoUrl = getAbsoluteFounderPhotoUrl(SITE_URL);
+  const founderSocialLinks = getFounderSocialLinks();
+  const founderSameAs = getFounderSameAsUrls();
+  const founderMediaHtml = founderPhotoUrl
+    ? `<img src="${escapeHtml(founderPhotoUrl)}" alt="${escapeHtml(FOUNDER_PROFILE.photoAlt)}" class="founder-photo" width="76" height="76" loading="lazy" decoding="async">`
+    : `<div class="founder-monogram" aria-hidden="true">${escapeHtml(FOUNDER_PROFILE.initials)}</div>`;
+  const founderSocialLinksHtml = founderSocialLinks
+    .map(
+      (link) =>
+        `<a href="${escapeHtml(link.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`
+    )
+    .join('\n          ');
+
   const aboutPageJsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
@@ -61,6 +82,8 @@ function renderAboutPage(activeTopics: ReturnType<typeof getActiveTopics>): stri
       name: author.name,
       jobTitle: author.jobTitle || 'Founder',
       url: author.url,
+      ...(founderAbsolutePhotoUrl ? { image: founderAbsolutePhotoUrl } : {}),
+      ...(founderSameAs.length > 0 ? { sameAs: founderSameAs } : {}),
       worksFor: {
         '@type': 'Organization',
         name: 'Our Digital Dwelling Inc.',
@@ -77,17 +100,18 @@ function renderAboutPage(activeTopics: ReturnType<typeof getActiveTopics>): stri
     </header>
 
     <section class="founder-card" aria-label="Founder">
-      <div class="founder-monogram" aria-hidden="true">DC</div>
+      ${founderMediaHtml}
       <div class="founder-details">
         <p class="founder-role">${escapeHtml(author.jobTitle || 'Founder')} &middot; Our Digital Dwelling Inc.</p>
         <h2 class="founder-name">${escapeHtml(author.name)}</h2>
         <div class="prose">
           <p>Our Digital Dwelling is built and run by <strong>${escapeHtml(author.name)}</strong> at Our Digital Dwelling Inc. The platform focuses on the listing photo requests agents run into every week: decluttering lived-in counters and rooms, emptying cluttered spaces before staging, fixing gray skies and brown lawns, converting daytime exteriors to twilight, and keeping untouched originals alongside watermarked staged downloads for MLS compliance.</p>
-          <p>When you email <a href="mailto:support@ourdigitaldwelling.com">support@ourdigitaldwelling.com</a> about a tricky listing photo or an account question, you reach our direct support team (Monday&ndash;Friday, 9am&ndash;6pm EST) &mdash; not an automated dead end.</p>
+          <p>When you email <a href="mailto:${escapeHtml(FOUNDER_PROFILE.supportEmail)}">${escapeHtml(FOUNDER_PROFILE.supportEmail)}</a> about a tricky listing photo or an account question, you reach our direct support team (Monday&ndash;Friday, 9am&ndash;6pm EST) &mdash; not an automated dead end.</p>
         </div>
         <div class="founder-links">
           <a href="${escapeHtml(author.url)}">Read listing photo guides by ${escapeHtml(author.name)} &rarr;</a>
-          <a href="mailto:support@ourdigitaldwelling.com">Email support@ourdigitaldwelling.com</a>
+          <a href="mailto:${escapeHtml(FOUNDER_PROFILE.supportEmail)}">Email ${escapeHtml(FOUNDER_PROFILE.supportEmail)}</a>
+          ${founderSocialLinksHtml}
         </div>
       </div>
     </section>
