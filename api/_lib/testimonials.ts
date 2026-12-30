@@ -68,6 +68,14 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
       'There’s no longer an excuse for posting subpar listing photos. Whether you’re techy or not, Our Digital Dwelling makes it very easy to clean up your listing photos so that you can always put your listing in the best possible light. Great for inside and outside photo fixes. It does not disappoint.',
     photoUrl: '/testimonials/dana-weinstein.jpg',
   },
+  {
+    id: 'karen-cowley-bhhs',
+    name: 'Karen Cowley',
+    roleOrBrokerage: 'Berkshire Hathaway Home Services New England',
+    outcome: 'Virtually stage rooms, fix rainy skies, and add props',
+    quote:
+      'Our Digital Dwelling has made it so easy for me to professionally virtually stage listing photos on my own. From entire rooms, turning a rainy day into bright sunshine, or something as small as adding a vase of flowers, it is my go to app that really makes my photos standout.',
+  },
 ];
 
 export function getPublishedTestimonials(
