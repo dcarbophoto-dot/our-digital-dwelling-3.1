@@ -57,6 +57,7 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
     outcome: 'Declutter a room in seconds or transform a yard',
     quote:
       'A real time saver! Our Digital Dwelling makes photo editing so easy. Declutter a room in seconds or transform a yard with beautiful landscaping like magic. It’s incredibly easy to use, and I highly recommend giving it a try.',
+    photoUrl: '/testimonials/kate-jasko.jpg',
   },
   {
     id: 'dana-weinstein-coldwell-banker',
