@@ -48,6 +48,7 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
     outcome: 'Declutter, change seasons, and brighten with one click',
     quote:
       'Our Digital Dwelling is my new favorite real estate tool!! So easy to use, I can declutter, change seasons, brighten with one click. I’m not a techie but this is the easiest app for real estate photography by far! Thank you, thank you Our Digital Dwelling. ⭐️⭐️⭐️⭐️⭐️',
+    photoUrl: '/testimonials/cathy-lynch.jpg',
   },
   {
     id: 'kate-jasko-coldwell-banker',
