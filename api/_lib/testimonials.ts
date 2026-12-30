@@ -57,6 +57,14 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
     quote:
       'A real time saver! Our Digital Dwelling makes photo editing so easy. Declutter a room in seconds or transform a yard with beautiful landscaping like magic. It’s incredibly easy to use, and I highly recommend giving it a try.',
   },
+  {
+    id: 'dana-weinstein-coldwell-banker',
+    name: 'Dana Weinstein',
+    roleOrBrokerage: 'Realtor at Coldwell Banker Realty',
+    outcome: 'Clean up inside and outside listing photos',
+    quote:
+      'There’s no longer an excuse for posting subpar listing photos. Whether you’re techy or not, Our Digital Dwelling makes it very easy to clean up your listing photos so that you can always put your listing in the best possible light. Great for inside and outside photo fixes. It does not disappoint.',
+  },
 ];
 
 export function getPublishedTestimonials(
