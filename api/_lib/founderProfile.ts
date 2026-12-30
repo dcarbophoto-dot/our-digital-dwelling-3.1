@@ -36,7 +36,7 @@ export const FOUNDER_PROFILE: FounderProfile = {
   photoUrl: '/founder-dennis-carbo.jpg',
   photoAlt: 'Dennis M. Carbo, Founder of Our Digital Dwelling Inc.',
   linkedinUrl: undefined,
-  xUrl: undefined,
+  xUrl: 'https://x.com/ourdigitaldwell',
 };
 
 export interface FounderSocialLink {

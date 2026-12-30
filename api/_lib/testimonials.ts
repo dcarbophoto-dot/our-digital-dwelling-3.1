@@ -66,6 +66,7 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
     outcome: 'Clean up inside and outside listing photos',
     quote:
       'There’s no longer an excuse for posting subpar listing photos. Whether you’re techy or not, Our Digital Dwelling makes it very easy to clean up your listing photos so that you can always put your listing in the best possible light. Great for inside and outside photo fixes. It does not disappoint.',
+    photoUrl: '/testimonials/dana-weinstein.jpg',
   },
 ];
 
