@@ -77,6 +77,15 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
       'Our Digital Dwelling has made it so easy for me to professionally virtually stage listing photos on my own. From entire rooms, turning a rainy day into bright sunshine, or something as small as adding a vase of flowers, it is my go to app that really makes my photos standout.',
     photoUrl: '/testimonials/karen-cowley.jpg',
   },
+  {
+    id: 'melanie-abbott-deprey-sothebys',
+    name: 'Melanie Abbott-Deprey',
+    roleOrBrokerage: "William Pitt Sotheby's International Realty",
+    outcome: 'From quick fireplace fixes to complete listing overhauls',
+    quote:
+      'I highly recommend Our Digital Dwelling! It is incredibly easy to use and works super well—whether you need a quick fix (adding fire to a fireplace) or a complete overhaul (sky change, yard clean-up, car removal, and interior staging, etc.) the app has a solution! I absolutely love all the different features and how intuitive (and quick!) it is. Bravo!',
+    photoUrl: '/testimonials/melanie-abbott-deprey.jpg',
+  },
 ];
 
 export function getPublishedTestimonials(
