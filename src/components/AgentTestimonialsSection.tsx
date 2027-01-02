@@ -69,11 +69,11 @@ export const AgentTestimonialsSection: React.FC<AgentTestimonialsSectionProps> =
                   <img
                     src={item.photoUrl}
                     alt={item.photoAlt || `${item.name}, ${item.roleOrBrokerage}`}
-                    width={44}
+                    width={item.photoAspect === 'landscape' ? 66 : 44}
                     height={44}
                     loading="lazy"
                     decoding="async"
-                    className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                    className={`${item.photoAspect === 'landscape' ? 'w-[66px]' : 'w-11'} h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0`}
                   />
                 ) : (
                   <div

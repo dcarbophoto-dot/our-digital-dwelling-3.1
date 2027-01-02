@@ -13,6 +13,8 @@ export interface AgentTestimonial {
   photoUrl?: string;
   /** Optional alt text for the headshot; defaults to `${name}, ${roleOrBrokerage}`. */
   photoAlt?: string;
+  /** Optional avatar aspect ratio; use 'landscape' (3:2) for team photos so no one is cropped. */
+  photoAspect?: 'square' | 'landscape';
 }
 
 export const TESTIMONIALS_SECTION_HEADING = 'Agents using it on live listings';
@@ -86,6 +88,17 @@ export const AGENT_TESTIMONIALS: AgentTestimonial[] = [
       'I highly recommend Our Digital Dwelling! It is incredibly easy to use and works super well—whether you need a quick fix (adding fire to a fireplace) or a complete overhaul (sky change, yard clean-up, car removal, and interior staging, etc.) the app has a solution! I absolutely love all the different features and how intuitive (and quick!) it is. Bravo!',
     photoUrl: '/testimonials/melanie-abbott-deprey.jpg',
   },
+  {
+    id: 'maria-schiavello-sothebys',
+    name: 'Maria Schiavello',
+    roleOrBrokerage: "The Margaret Muir Team - William Pitt Sotheby's International Realty",
+    outcome: 'From single-item removal to emptying and restaging entire rooms',
+    quote:
+      'The Our Digital Dwelling app is an absolute lifesaver for real estate photography. You don’t need any complex photo-editing skills to achieve professional, listing-ready results in a fraction of the usual time. The app is super intuitive and handles everything from removing single unwanted items to completely emptying and restaging rooms. It’s like having a magician on call for photo editing. Highly recommend!',
+    photoUrl: '/testimonials/maria-schiavello.jpg',
+    photoAlt: "Maria Schiavello and The Margaret Muir Team, William Pitt Sotheby's International Realty",
+    photoAspect: 'landscape',
+  },
 ];
 
 export function getPublishedTestimonials(
@@ -144,8 +157,11 @@ export function renderAboutTestimonialsHtml(
   const cardsHtml = testimonials
     .map((t) => {
       const altText = t.photoAlt || `${t.name}, ${t.roleOrBrokerage}`;
+      const isLandscape = t.photoAspect === 'landscape';
+      const avatarClass = isLandscape ? 'testimonial-avatar testimonial-avatar--landscape' : 'testimonial-avatar';
+      const avatarWidth = isLandscape ? 66 : 44;
       const avatarHtml = t.photoUrl
-        ? `<img src="${escapeHtml(t.photoUrl)}" alt="${escapeHtml(altText)}" class="testimonial-avatar" width="44" height="44" loading="lazy" decoding="async">`
+        ? `<img src="${escapeHtml(t.photoUrl)}" alt="${escapeHtml(altText)}" class="${avatarClass}" width="${avatarWidth}" height="44" loading="lazy" decoding="async">`
         : `<div class="testimonial-monogram" aria-hidden="true">${escapeHtml(getAgentInitials(t.name))}</div>`;
 
       return `        <figure class="testimonial-card">
@@ -188,8 +204,11 @@ export function renderStaticHomepageTestimonialsHtml(
   const cardsHtml = testimonials
     .map((t) => {
       const altText = t.photoAlt || `${t.name}, ${t.roleOrBrokerage}`;
+      const isLandscape = t.photoAspect === 'landscape';
+      const avatarWidth = isLandscape ? 66 : 44;
+      const avatarCssWidth = isLandscape ? '4.125rem' : '2.75rem';
       const avatarHtml = t.photoUrl
-        ? `<img src="${escapeHtml(t.photoUrl)}" alt="${escapeHtml(altText)}" width="44" height="44" style="width:2.75rem;height:2.75rem;border-radius:0.75rem;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;" />`
+        ? `<img src="${escapeHtml(t.photoUrl)}" alt="${escapeHtml(altText)}" width="${avatarWidth}" height="44" style="width:${avatarCssWidth};height:2.75rem;border-radius:0.75rem;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;" />`
         : '';
 
       return `          <li style="margin-bottom:1rem;">
